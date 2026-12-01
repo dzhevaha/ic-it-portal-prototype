@@ -39,7 +39,8 @@ function useNav(): { main: NavDef[]; tabs: NavDef[] } {
   return { main, tabs: [main[0], main[1], main[2], { to: '/me/profile', label: 'Me', icon: 'person' }] }
 }
 
-function ModeSwitch() {
+/** Prototype only: switch between the employee and HR views (in production shown only to HR/admin users). */
+export function ModeSwitch() {
   const { mode } = useSession()
   const nav = useNavigate()
   return <Segment block items={[{ value: 'me', label: 'My space' }, { value: 'admin', label: 'HR admin' }]} value={mode} onChange={v => nav(v === 'admin' ? '/admin' : '/me')} />
@@ -74,14 +75,13 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <Link to={base} className="sidebar-logo"><Logo /></Link>
-      {mode === 'admin' && <ModeSwitch />}
+      <ModeSwitch />
       <div className="nav-label t-label c-tertiary">Menu</div>
       <nav className="col" style={{ gap: 2 }}>
         {main.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name={n.icon} />{n.label}{n.count ? <Count n={n.count} /> : null}</NavLink>)}
       </nav>
       <div className="sidebar-spacer" />
       <NavLink to={mode === 'admin' ? '/admin/settings' : '/me/settings'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name="tune" />Settings</NavLink>
-      {mode === 'me' && <NavLink to="/admin" className="nav-item"><Icon name="admin_panel_settings" />HR admin (demo)</NavLink>}
       <UserCard />
     </aside>
   )

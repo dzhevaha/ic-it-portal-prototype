@@ -13,6 +13,7 @@ import { Dialog, Drawer } from '../../components/ui/overlays'
 import { ConfirmDialog, NewLeaveDialog, UploadDialog } from '../shared/dialogs'
 import { CommentCard, DocumentRow, LeaveRow, PageHeader, Stat } from '../shared/parts'
 import { useIsMobile } from '../../lib/session'
+import { ModeSwitch } from '../../components/layout/AppShell'
 
 const ME = CURRENT_EMPLOYEE_ID
 const useMe = () => { const { state } = usePortal(); return state.employees.find(e => e.id === ME)! }
@@ -101,6 +102,7 @@ export function MyProfile() {
   const ro: [string, string][] = [['Position', me.position], ['Department', dept?.name ?? ''], ['Manager', fullName(manager)], ['Office type', me.officeType], ['Employment', me.employment], ['Work from', dmy(me.workFrom)], ['Work e-mail', me.email], ['Extension', me.extension ?? '—'], ['Passport', me.passport ?? '—'], ['Residence permit', me.residencePermit ?? '—']]
   return (
     <div className="page">
+      {mobile && <ModeSwitch />}
       <section className="card row wrap" style={{ padding: mobile ? 16 : 24, gap: 20 }}>
         <Avatar text={initials(me)} size={mobile ? 64 : 88} progress={c.percent} />
         <div className="grow col gap-4"><h1 className="t-h1">{fullName(me)}</h1><span className="t-small c-secondary">{me.position} · {dept?.name}</span>
