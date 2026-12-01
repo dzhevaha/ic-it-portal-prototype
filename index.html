@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ic-it portal · prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F5F0; --surface:#fff; --ink:#111; --muted:#6b6d66; --line:#E3E4DF;
+    --brand:#0045E6; --brand-soft:#E8EEFD; --accent:#FF6D19;
+    --side:300px; --top:56px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 Geologica,system-ui,sans-serif}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .top{position:fixed;inset:0 0 auto 0;height:var(--top);display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line);z-index:20}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+  .brand small{font:500 11px "IBM Plex Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .seg{display:inline-flex;background:#ECEDE8;border-radius:6px;padding:2px}
+  .seg button{border:0;background:none;padding:6px 12px;border-radius:5px;color:var(--muted);font-weight:500}
+  .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .ghost{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:6px;font-weight:500;white-space:nowrap}
+  .ghost:disabled{opacity:.4;cursor:default}
+  .ghost.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+  .grow{flex:1;min-width:0}
+  .crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+  .crumb b{color:var(--ink);font-weight:500}
+  .menu-btn{display:none}
+  aside{position:fixed;top:var(--top);bottom:0;left:0;width:var(--side);overflow:auto;background:var(--surface);border-right:1px solid var(--line);padding:12px 8px 40px;z-index:15}
+  aside h4{margin:16px 8px 6px;font:500 11px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  aside a{display:block;padding:6px 10px;border-radius:5px;color:var(--ink);text-decoration:none;font-size:13px}
+  aside a.state{padding-left:24px;color:var(--muted);font-size:12.5px}
+  aside a:hover{background:#F2F3EE}
+  aside a.cur{background:var(--brand-soft);color:var(--brand);font-weight:500}
+  main{position:fixed;top:var(--top);left:var(--side);right:0;bottom:0;overflow:auto}
+  .stage{padding:24px;display:flex;justify-content:center}
+  .frame{position:relative;background:var(--surface);box-shadow:0 2px 16px rgba(0,0,0,.08);transform-origin:top left}
+  .frame img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+  .phone{border-radius:28px;overflow:auto;max-height:calc(100vh - var(--top) - 48px);border:8px solid #1d1d1f;scrollbar-width:none}
+  .phone::-webkit-scrollbar{display:none}
+  .hs{position:absolute;border-radius:4px;cursor:pointer;background:transparent;border:0;padding:0}
+  .show .hs,.flash .hs{background:rgba(0,69,230,.12);outline:2px solid rgba(0,69,230,.55)}
+  .show .hs.bd,.flash .hs.bd{background:transparent;outline:none}
+  .flash .hs{animation:fl .6s ease-out}
+  @keyframes fl{from{background:rgba(0,69,230,.25)}to{background:rgba(0,69,230,.06)}}
+  .hint{position:fixed;right:16px;bottom:16px;background:#111;color:#fff;padding:8px 12px;border-radius:8px;font-size:12px;opacity:.85;z-index:30}
+  .hint kbd{font-family:"IBM Plex Mono",monospace;background:#333;padding:1px 5px;border-radius:3px}
+  @media (max-width: 900px){
+    :root{--side:0px}
+    aside{width:280px;transform:translateX(-100%);transition:transform .2s;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+    body.nav aside{transform:none}
+    .menu-btn{display:inline-block}
+    .crumb,.brand small,.hint{display:none}
+    .stage{padding:12px}
+    .top{gap:8px;padding:0 10px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="ghost menu-btn" id="menuBtn" aria-label="Screens">☰</button>
+  <div class="brand"><span style="color:var(--accent)">●</span> ic-it portal <small>prototype v2</small></div>
+  <div class="seg" id="role"><button data-v="Admin">Admin / HR</button><button data-v="Employee">Employee</button></div>
+  <div class="seg" id="device"><button data-v="Desktop">Desktop</button><button data-v="Mobile">Mobile</button></div>
+  <div class="grow crumb" id="crumb"></div>
+  <button class="ghost" id="back" title="Back (Backspace)">← Back</button>
+  <button class="ghost" id="hot" title="Show clickable areas (H)">Hotspots</button>
+</header>
+<aside id="nav"></aside>
+<main id="main"><div class="stage"><div class="frame" id="frame"><img id="img" alt=""></div></div></main>
+<div class="hint">Click anything · <kbd>H</kbd> hotspots · <kbd>⌫</kbd> back</div>
+<script src="data.js"></script>
+<script>
+const P = window.PROTO, S = P.screens;
+const $ = id => document.getElementById(id);
+let cur = null, stack = [];
+const pref = (() => { try { return JSON.parse(localStorage.getItem('icit-proto') || '{}'); } catch (e) { return {}; } })();
+const savePref = o => { Object.assign(pref, o); try { localStorage.setItem('icit-proto', JSON.stringify(pref)); } catch (e) {} };
+
+function firstOf(role, device){ return P.order.find(k => S[k].role === role && S[k].device === device); }
+function counterpart(key, role, device){
+  const s = S[key], b = S[s.base];
+  const want = n => P.order.find(k => S[k].role === role && S[k].device === device && S[k].title === n);
+  return want(s.title) || want(b.title) || want(b.title.split(' · ')[0]) ||
+         P.order.find(k => S[k].role === role && S[k].device === device && S[k].section === s.section) || firstOf(role, device);
+}
+
+function renderNav(){
+  const s = S[cur], nav = $('nav'); let html = '', sec = '';
+  for (const k of P.order){ const x = S[k]; if (x.role !== s.role || x.device !== s.device) continue;
+    if (x.section !== sec){ sec = x.section; html += `<h4>${sec}</h4>`; }
+    const state = x.base !== k;
+    let label = x.title;
+    if (state){ const bp = S[x.base].title.split(' · '), tp = x.title.split(' · '); let i = 0; while (i < bp.length && tp[i] === bp[i]) i++; label = tp.slice(i).join(' · ') || x.title; }
+    html += `<a href="#${k}" class="${state ? 'state' : ''} ${k === cur ? 'cur' : ''}">${state ? '↳ ' : ''}${label}</a>`; }
+  nav.innerHTML = html;
+  const c = nav.querySelector('.cur'); if (c) c.scrollIntoView({block:'nearest'});
+}
+
+function layout(){
+  const s = S[cur], fr = $('frame'), main = $('main');
+  if (s.device === 'Mobile'){ fr.classList.add('phone'); const sc = Math.min(1, (window.innerHeight - 56 - 48 - 16) / 844); fr.style.width = Math.round(390 * sc + 16) + 'px'; fr.style.maxHeight = Math.round(844 * sc + 16) + 'px'; }
+  else { fr.classList.remove('phone'); const avail = main.clientWidth - 48; fr.style.width = Math.min(s.w, Math.max(320, avail)) + 'px'; }
+}
+
+function show(key, push = true){
+  if (!S[key]) key = firstOf(pref.role || 'Admin', pref.device || 'Desktop');
+  if (push && cur && cur !== key) stack.push(cur);
+  cur = key; const s = S[key];
+  savePref({role: s.role, device: s.device});
+  if (location.hash.slice(1) !== key) window.history.replaceState(null, '', '#' + key);
+  const fr = $('frame'), img = $('img');
+  fr.querySelectorAll('.hs').forEach(n => n.remove());
+  img.src = s.img; img.alt = s.name;
+  layout();
+  const pct = (v, t) => (v / t * 100) + '%';
+  for (const [x, y, w, h, t] of s.hot){
+    const b = document.createElement('button'); b.className = 'hs' + (w >= s.w - 1 && h >= s.h - 1 ? ' bd' : '');
+    b.style.left = pct(x, s.w); b.style.top = pct(y, s.h); b.style.width = pct(w, s.w); b.style.height = pct(h, s.h);
+    b.title = S[t].title + (S[t].role !== s.role ? ' (' + S[t].role + ')' : '');
+    b.addEventListener('click', e => { e.stopPropagation(); show(t); });
+    fr.appendChild(b);
+  }
+  document.querySelectorAll('#role button').forEach(b => b.classList.toggle('on', b.dataset.v === s.role));
+  document.querySelectorAll('#device button').forEach(b => b.classList.toggle('on', b.dataset.v === s.device));
+  $('crumb').innerHTML = `${s.section} / <b>${s.title}</b>`;
+  $('back').disabled = !stack.length;
+  document.title = s.title + ' · ic-it prototype';
+  renderNav();
+  $('main').scrollTop = 0; fr.scrollTop = 0;
+  document.body.classList.remove('nav');
+}
+
+$('frame').addEventListener('click', () => { const f = $('frame'); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); setTimeout(() => f.classList.remove('flash'), 700); });
+$('role').addEventListener('click', e => { const v = e.target.dataset.v; if (v && v !== S[cur].role) show(counterpart(cur, v, S[cur].device)); });
+$('device').addEventListener('click', e => { const v = e.target.dataset.v; if (v && v !== S[cur].device) show(counterpart(cur, S[cur].role, v)); });
+$('back').addEventListener('click', () => { if (stack.length) show(stack.pop(), false); });
+$('hot').addEventListener('click', () => { const on = $('frame').classList.toggle('show'); $('hot').classList.toggle('on', on); });
+$('menuBtn').addEventListener('click', () => document.body.classList.toggle('nav'));
+window.addEventListener('hashchange', () => { const k = location.hash.slice(1); if (k && k !== cur) show(k); });
+window.addEventListener('resize', layout);
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'h' || e.key === 'H' || e.key === 'р' || e.key === 'Р') $('hot').click();
+  if (e.key === 'Backspace' || (e.altKey && e.key === 'ArrowLeft')) { e.preventDefault(); $('back').click(); }
+});
+show(location.hash.slice(1) || firstOf(pref.role || 'Admin', pref.device || 'Desktop'), false);
+</script>
+</body>
+</html>
