@@ -1,0 +1,44 @@
+/* Screen-specific styles: vacation timeline, progress bar, photo grid, photo viewer. */
+
+.bar { height: 6px; border-radius: 3px; background: var(--color-bg-muted); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--color-bg-brand); border-radius: 3px; }
+.table .num { text-align: right; }
+
+/* Team calendar: one grid row per employee; bars are placed on the same grid over the day cells. */
+.cal { overflow-x: auto; }
+.cal-row { display: grid; grid-template-columns: 200px repeat(var(--days), minmax(30px, 1fr)); min-width: calc(200px + var(--days) * 30px); position: relative; border-top: 1px solid var(--color-border-default); }
+.cal-row:first-child { border-top: 0; }
+.cal-row > * { grid-row: 1; }
+.cal-head { background: var(--color-bg-subtle); position: sticky; top: 0; z-index: 2; }
+.cal-name { grid-column: 1; display: flex; align-items: center; gap: 8px; padding: 6px 12px; min-width: 0; position: sticky; left: 0; background: var(--color-bg-surface); z-index: 1; border-right: 1px solid var(--color-border-default); }
+.cal-head .cal-name { background: var(--color-bg-subtle); }
+.cal-day { display: flex; flex-direction: column; align-items: center; padding: 4px 0; }
+.cal-day.we { background: var(--color-bg-muted); }
+.cal-day.today b { color: #fff; background: var(--color-bg-brand); border-radius: 10px; padding: 0 6px; }
+.cal-cell { border: 0; border-left: 1px solid var(--color-border-default); background: transparent; height: 40px; cursor: copy; padding: 0; }
+.cal-cell:hover { background: var(--color-bg-brand-subtle); }
+.cal-cell.we { background: var(--color-bg-subtle); }
+.cal-cell.holiday { background: repeating-linear-gradient(135deg, var(--color-bg-warning-subtle) 0 4px, transparent 4px 8px); }
+.cal-cell.today { box-shadow: inset 2px 0 0 var(--color-bg-brand); }
+.cal-bar { align-self: center; height: 26px; margin: 0 2px; border-radius: 6px; border: 0; display: flex; align-items: center; gap: 4px; padding: 0 6px; font: 500 12px/16px var(--font-sans); cursor: pointer; z-index: 1; min-width: 0; overflow: hidden; }
+.cal-bar.brand { background: var(--color-bg-brand); color: #fff; }
+.cal-bar.danger { background: var(--color-bg-danger); color: #fff; }
+.cal-bar.success { background: var(--color-bg-success); color: #fff; }
+.cal-bar.neutral { background: var(--color-text-secondary); color: #fff; }
+.cal-bar .icon { color: inherit; }
+.cal-bar.pending { background: var(--color-bg-surface) !important; color: var(--color-text-primary, #1d1e1b); border: 1.5px dashed var(--color-border-warning); }
+.cal-key { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+.cal-key.brand { background: var(--color-bg-brand); } .cal-key.danger { background: var(--color-bg-danger); }
+.cal-key.success { background: var(--color-bg-success); } .cal-key.neutral { background: var(--color-text-secondary); }
+.cal-key.pending { border: 1.5px dashed var(--color-border-warning); }
+.cal-key.holiday { background: repeating-linear-gradient(135deg, var(--color-bg-warning) 0 2px, transparent 2px 4px); }
+
+/* Post photos */
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.photo-grid > :first-child { grid-column: 1 / -1; }
+.viewer-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; background: var(--color-bg-surface); }
+.viewer-nav.left { left: 10px; } .viewer-nav.right { right: 10px; }
+
+@media (max-width: 767px) {
+  .photo-grid { grid-template-columns: repeat(2, 1fr); }
+}

@@ -1,0 +1,58 @@
+/** Pure functions that derive UI data from the store state. Keep business rules here, not in components. */
+import type { Employee, EmployeeDocument, LeaveRequest, VacationPolicy } from '../types'
+import type { Rule } from '../data/seed'
+import { today } from './date'
+
+export const fullName = (e?: Pick<Employee, 'firstName' | 'lastName'>) => (e ? `${e.firstName} ${e.lastName}` : '—')
+export const initials = (e?: Pick<Employee, 'firstName' | 'lastName'>) => (e ? `${e.firstName[0]}${e.lastName[0]}`.toUpperCase() : '?')
+
+/** Required profile fields that are empty, according to the document rules of the employee's office type. */
+export function missingFields(e: Employee, rules: Rule[]): string[] {
+  const applies = (item: string) => {
+    const r = rules.find(x => x.item === item)
+    return !!r && r.required && (!r.countries || r.countries.includes(e.country))
+  }
+  const out: string[] = []
+  if (applies('International passport') && !e.intlPassportExpiry) out.push('International passport expiry')
+  if (applies('Emergency contact') && (!e.emergencyName || !e.emergencyPhone)) out.push('Emergency contact')
+  if (applies('Bank account (IBAN)') && !e.iban) out.push('Bank account (IBAN)')
+  if (applies('Tax class') && !e.taxClass) out.push('Tax class')
+  if (!e.taxId) out.push('Tax ID')
+  if (!e.address || e.address === '—') out.push('Address')
+  return out
+}
+
+/** Required documents that are missing or were rejected (under review counts as provided). */
+export function missingDocs(e: Employee, docs: EmployeeDocument[]): EmployeeDocument[] {
+  return docs.filter(d => d.employeeId === e.id && d.category === 'required' && (d.status === 'missing' || d.status === 'rejected'))
+}
+
+export function completeness(e: Employee, docs: EmployeeDocument[], rules: Rule[]) {
+  const fields = missingFields(e, rules)
+  const mdocs = missingDocs(e, docs)
+  const required = docs.filter(d => d.employeeId === e.id && d.category === 'required').length + 8
+  const missing = fields.length + mdocs.length
+  return { fields, docs: mdocs, missing, percent: Math.max(0, Math.round((1 - missing / required) * 100)) }
+}
+
+export function balance(e: Employee, requests: LeaveRequest[], policy?: VacationPolicy) {
+  const year = today().slice(0, 4)
+  const mine = requests.filter(r => r.employeeId === e.id && r.type === 'Paid vacation' && r.from.startsWith(year))
+  const used = mine.filter(r => r.status === 'approved').reduce((a, r) => a + r.days, 0)
+  const planned = mine.filter(r => r.status === 'pending').reduce((a, r) => a + r.days, 0)
+  const entitlement = policy?.daysPerYear ?? 30
+  return { entitlement, carried: 0, used, planned, left: entitlement - used - planned }
+}
+
+export const countDays = (requests: LeaveRequest[], employeeId: string, type: LeaveRequest['type']) =>
+  requests.filter(r => r.employeeId === employeeId && r.type === type && r.status === 'approved' && r.from.startsWith(today().slice(0, 4))).reduce((a, r) => a + r.days, 0)
+
+/** Is the employee absent on a date (approved leave, any type)? */
+export const absenceOn = (requests: LeaveRequest[], employeeId: string, date: string) =>
+  requests.find(r => r.employeeId === employeeId && r.status === 'approved' && r.from <= date && r.to >= date)
+
+export const leaveIcon = (t: LeaveRequest['type']) => (t === 'Home office' ? 'home' : t === 'Sick leave' ? 'medical_services' : t === 'Unpaid leave' ? 'event_busy' : 'flight')
+export const statusTone = (s: string) =>
+  ({ pending: 'warning', approved: 'success', declined: 'danger', cancelled: 'neutral', review: 'warning', rejected: 'danger', missing: 'accent' } as Record<string, string>)[s] ?? 'neutral'
+export const statusLabel = (s: string) =>
+  ({ pending: 'Pending', approved: 'Approved', declined: 'Declined', cancelled: 'Cancelled', review: 'To review', rejected: 'Rejected', missing: 'Missing' } as Record<string, string>)[s] ?? s

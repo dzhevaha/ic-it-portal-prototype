@@ -1,0 +1,140 @@
+/** Composite components used on several screens (Figma: Content & widgets). */
+import type { ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { usePortal } from '../../store/PortalStore'
+import type { EmployeeDocument, LeaveRequest, Post } from '../../types'
+import { fullName, initials, leaveIcon, statusLabel, statusTone } from '../../lib/selectors'
+import { ago, dmy, range } from '../../lib/date'
+import { Avatar, Badge, Button, Icon, IconButton, Photo } from '../../components/ui/basics'
+import { MoreMenu, type MenuItemDef } from '../../components/ui/navigation'
+import { useSession } from '../../lib/session'
+
+export function PageHeader({ title, subtitle, back, actions, children }: { title: ReactNode; subtitle?: ReactNode; back?: { to: string; label: string }; actions?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="col" style={{ gap: 10 }}>
+      {back && <Link to={back.to} className="crumbs"><Icon name="chevron_left" />{back.label}</Link>}
+      <div className="page-head">
+        <div className="titles col gap-4"><h1 className="t-display">{title}</h1>{subtitle && <p className="t-small c-secondary">{subtitle}</p>}</div>
+        {actions && <div className="row wrap">{actions}</div>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+export function Stat({ label, value, sub, icon, warn, onClick }: { label: string; value: ReactNode; sub: ReactNode; icon: string; warn?: boolean; onClick?: () => void }) {
+  return (
+    <div className={`card stat ${warn ? 'warn' : ''}`} onClick={onClick} style={{ cursor: onClick ? 'pointer' : undefined }}>
+      <div className="row between"><span className="t-label c-tertiary">{label}</span><Icon name={icon} size={18} /></div>
+      <span className="t-number">{value}</span><span className="t-caption c-secondary">{sub}</span>
+    </div>
+  )
+}
+
+export function PersonRow({ employeeId, meta, trailing, onClick }: { employeeId: string; meta?: ReactNode; trailing?: ReactNode; onClick?: () => void }) {
+  const { state } = usePortal()
+  const e = state.employees.find(x => x.id === employeeId)
+  if (!e) return null
+  return (
+    <div className={`list-row ${onClick ? 'clickable' : ''}`} onClick={onClick} style={{ borderTop: 0, padding: '8px 16px' }}>
+      <Avatar text={initials(e)} />
+      <div className="grow col" style={{ gap: 0 }}><span className="t-small-m truncate">{fullName(e)}</span><span className="t-caption c-secondary truncate">{meta ?? `${e.position} · ${e.city}`}</span></div>
+      {trailing}
+    </div>
+  )
+}
+
+export function LeaveRow({ r, who, actions, menu, highlight, onClick }: { r: LeaveRequest; who?: boolean; actions?: ReactNode; menu?: (MenuItemDef | '-')[]; highlight?: boolean; onClick?: () => void }) {
+  const { state } = usePortal()
+  const e = state.employees.find(x => x.id === r.employeeId)!
+  const approver = state.employees.find(x => x.id === (r.decidedBy ?? e.managerId))
+  const statusText = r.status === 'pending' ? `Waiting for ${approver ? fullName(approver) : 'HR'}` : r.status === 'approved' ? (r.note ?? `Approved${approver ? ' by ' + fullName(approver) : ''}`) : r.status === 'declined' ? `Declined${approver ? ' by ' + fullName(approver) : ''}` : 'Cancelled'
+  return (
+    <div className={`list-row ${onClick ? 'clickable' : ''}`} style={{ background: highlight ? 'var(--color-bg-brand-subtle)' : undefined }} onClick={onClick}>
+      <div className="file-tile brand"><Icon name={leaveIcon(r.type)} /></div>
+      <div className="grow col" style={{ gap: 2 }}>
+        <span className="t-small-m">{who ? `${fullName(e)} · ${r.type}` : r.type}</span>
+        <span className="t-caption c-secondary">{range(r.from, r.to)} · {r.days} {r.type === 'Sick leave' ? 'day' : 'working day'}{r.days === 1 ? '' : 's'}{who && r.status === 'pending' ? ` · requested ${ago(r.createdAt)}` : ''}</span>
+      </div>
+      {!who && <span className="t-caption c-secondary hide-mobile">{statusText}</span>}
+      <Badge tone={statusTone(r.status)} dot>{statusLabel(r.status)}</Badge>
+      {actions}
+      {menu && <MoreMenu items={menu} />}
+    </div>
+  )
+}
+
+/** One document of an employee with the actions available to the viewer. */
+export function DocumentRow({ d, viewer, onUpload, onReplace, onDelete, onApprove, onReject, onRequest }: {
+  d: EmployeeDocument; viewer: 'hr' | 'employee'
+  onUpload?: () => void; onReplace?: () => void; onDelete?: () => void; onApprove?: () => void; onReject?: () => void; onRequest?: () => void
+}) {
+  const tile = d.status === 'missing' ? 'accent' : d.status === 'rejected' ? 'danger' : ''
+  const meta = d.status === 'missing' ? (d.dueDate ? `Requested · due ${dmy(d.dueDate)}` : d.comment ?? 'Required')
+    : d.status === 'rejected' ? `Rejected${d.dueDate ? ` · upload a new file by ${dmy(d.dueDate)}` : ''}`
+    : d.status === 'review' ? `To review · uploaded ${d.uploadedAt ? ago(d.uploadedAt) : ''}${viewer === 'employee' ? ' · HR will check it' : ''}`
+    : [d.fileName?.split('.').pop()?.toUpperCase(), d.sizeKb ? `${d.sizeKb} KB` : '', d.uploadedAt ? dmy(d.uploadedAt.slice(0, 10)) : '', d.uploadedBy === 'hr' ? 'by HR' : '', d.validUntil ? `valid until ${dmy(d.validUntil)}` : ''].filter(Boolean).join(' · ')
+  const canDelete = viewer === 'hr' ? true : d.uploadedBy === 'employee' && d.status !== 'missing'
+  return (
+    <div className="list-row">
+      <div className={`file-tile ${tile}`}><Icon name="description" /></div>
+      <div className="grow col" style={{ gap: 2, minWidth: 0 }}><span className="t-small-m truncate">{d.name}</span><span className="t-caption c-secondary truncate">{meta}</span></div>
+      {d.category === 'required' && <span className="hide-mobile"><Badge tone={statusTone(d.status === 'approved' ? 'approved' : d.status)} dot>{d.status === 'approved' ? 'Uploaded' : statusLabel(d.status)}</Badge></span>}
+      {d.status === 'missing' && viewer === 'hr' && <Button size="s" variant="primary" icon="send" onClick={onRequest}>Request</Button>}
+      {(d.status === 'missing' || d.status === 'rejected') && viewer === 'employee' && <Button size="s" variant="primary" icon="upload" onClick={onUpload}>{d.status === 'rejected' ? 'Upload again' : 'Upload'}</Button>}
+      {d.status === 'rejected' && viewer === 'hr' && <Button size="s" icon="send" onClick={onRequest}>Remind</Button>}
+      {d.status === 'review' && viewer === 'hr' && <><Button size="s" variant="primary" icon="check" onClick={onApprove}>Approve</Button><IconButton icon="close" label="Reject" onClick={onReject} /></>}
+      {(d.status === 'approved' || (d.status === 'review' && viewer === 'employee')) && <Button size="s" icon="download" onClick={() => alert(`Downloading ${d.fileName}`)}><span className="hide-mobile">Download</span></Button>}
+      {d.status === 'approved' && d.category === 'required' && <IconButton icon="autorenew" label="Replace file" onClick={onReplace} />}
+      {canDelete && d.status !== 'missing' && onDelete && <IconButton icon="delete" label="Delete" danger onClick={onDelete} />}
+    </div>
+  )
+}
+
+/** HR comment card used for rejected requests / documents / changes. */
+export function CommentCard({ title, meta, comment, authorId, actions, tone = 'danger' }: { title: string; meta?: string; comment: string; authorId?: string; actions?: ReactNode; tone?: 'danger' | 'neutral' }) {
+  const { state } = usePortal()
+  const a = state.employees.find(e => e.id === authorId)
+  return (
+    <div className="card col" style={{ padding: 16, gap: 12, borderColor: tone === 'danger' ? 'var(--color-border-danger)' : undefined }}>
+      <div className="row"><b className="t-h3 grow">{title}</b>{tone === 'danger' && <Badge tone="danger" dot>Rejected</Badge>}</div>
+      {meta && <span className="t-caption c-secondary">{meta}</span>}
+      <div className="row-top"><Avatar text={a ? initials(a) : 'HR'} /><div className={`bubble ${tone === 'danger' ? 'danger' : ''}`}><span className="t-caption c-secondary">{a ? `${fullName(a)} · HR` : 'HR'}</span><span className="t-small">{comment}</span></div></div>
+      {actions && <div className="row wrap">{actions}</div>}
+    </div>
+  )
+}
+
+const sourceIcon: Record<string, string> = { LinkedIn: 'work', Facebook: 'thumb_up', Instagram: 'photo_camera', Internal: '' }
+export function FeedPost({ p, linkTo, menu }: { p: Post; linkTo: string; menu?: (MenuItemDef | '-')[] }) {
+  const { actions } = usePortal()
+  const nav = useNavigate()
+  const external = p.source !== 'Internal'
+  const me = useSession().userId
+  const liked = p.likes.includes(me)
+  return (
+    <article className="card col" style={{ padding: 16, gap: 12 }}>
+      <div className="row">
+        {external ? <span className="file-tile brand"><Icon name={sourceIcon[p.source]} /></span> : <span className="file-tile"><Icon name="campaign" color="var(--color-icon-accent)" /></span>}
+        <div className="grow col" style={{ gap: 0 }}><b className="t-small-m">intercomputer</b><span className="t-caption c-secondary">{external ? p.source : p.type} · {ago(p.publishAt)}</span></div>
+        {!external && <Badge tone="brand">{p.type}</Badge>}
+        {menu && <MoreMenu icon="more_horiz" items={menu} />}
+      </div>
+      {!external && <h3 className="t-h2" style={{ cursor: 'pointer' }} onClick={() => nav(linkTo)}>{p.title}</h3>}
+      <p className="t-body">{p.body}</p>
+      {p.photos[0] && <Photo color={p.photos[0]} height={260} onClick={() => (external ? window.open('https://www.linkedin.com', '_blank') : nav(linkTo))} />}
+      <div className="row">
+        {external ? <>
+          <span className="row t-small c-secondary"><Icon name="favorite" size={18} />{p.externalLikes}</span>
+          <span className="row t-small c-secondary"><Icon name="chat_bubble" size={18} />12</span>
+          <span className="grow" /><span className="t-caption c-tertiary hide-mobile">Like & comment there</span>
+          <Button size="s" icon="open_in_new" onClick={() => window.open('https://www.linkedin.com', '_blank')}>Open on {p.source}</Button>
+        </> : <>
+          <button className="row link-btn" style={{ color: liked ? 'var(--color-text-accent)' : 'var(--color-text-secondary)' }} onClick={() => actions.toggleLike(p.id, me)}><Icon name={liked ? 'favorite' : 'favorite_border'} size={18} color={liked ? 'var(--color-icon-accent)' : undefined} />{p.likes.length}</button>
+          <button className="row link-btn" style={{ color: 'var(--color-text-secondary)' }} onClick={() => nav(linkTo)}><Icon name="chat_bubble" size={18} />{p.comments.length} comments</button>
+          <span className="grow" /><Button size="s" variant="ghost" icon="chevron_right" onClick={() => nav(linkTo)}>Open post</Button>
+        </>}
+      </div>
+    </article>
+  )
+}

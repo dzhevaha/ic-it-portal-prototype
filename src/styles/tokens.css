@@ -1,0 +1,107 @@
+/*
+ * Design tokens — 1:1 with Figma file "ic-it portal (work)", collection "ic-it portal".
+ * Names follow Figma variable paths: color/bg/page -> --color-bg-page.
+ */
+:root {
+  /* Backgrounds */
+  --color-bg-page: #f4f5f0;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #eeefea;
+  --color-bg-muted: #e3e4df;
+  --color-bg-inverse: #0b0b0c;
+  --color-bg-brand: #0045e6;
+  --color-bg-brand-hover: #0038bd;
+  --color-bg-brand-subtle: #e6edfd;
+  --color-bg-accent: #ff6d19;
+  --color-bg-accent-subtle: #ffeee3;
+  --color-bg-success: #1a9e5c;
+  --color-bg-success-subtle: #e2f4ea;
+  --color-bg-warning: #e8a100;
+  --color-bg-warning-subtle: #fff3d6;
+  --color-bg-danger: #d92d20;
+  --color-bg-danger-subtle: #fde8e6;
+
+  /* Text */
+  --color-text-primary: #0b0b0c;
+  --color-text-secondary: #5d5f58;
+  --color-text-tertiary: #8c8e86;
+  --color-text-on-brand: #ffffff;
+  --color-text-brand: #0045e6;
+  --color-text-accent: #d9560b;
+  --color-text-success: #157a47;
+  --color-text-warning: #8f6200;
+  --color-text-danger: #b42318;
+
+  /* Borders */
+  --color-border-default: #dedfd9;
+  --color-border-strong: #c4c5be;
+  --color-border-focus: #0045e6;
+  --color-border-brand: #0045e6;
+  --color-border-accent: #ff6d19;
+  --color-border-success: #1a9e5c;
+  --color-border-warning: #e8a100;
+  --color-border-danger: #d92d20;
+
+  /* Icons */
+  --color-icon-default: #5d5f58;
+  --color-icon-tertiary: #8c8e86;
+  --color-icon-brand: #0045e6;
+  --color-icon-on-brand: #ffffff;
+  --color-icon-accent: #d9560b;
+  --color-icon-success: #157a47;
+  --color-icon-warning: #8f6200;
+  --color-icon-danger: #b42318;
+
+  /* Spacing */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 999px;
+
+  /* Elevation */
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.18);
+
+  /* Typography (Figma text styles) */
+  --font-sans: 'Geologica', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Layout */
+  --sidebar-w: 240px;
+  --topbar-h: 60px;
+  --tabbar-h: 64px;
+  --content-max: 1200px;
+}
+
+/* Text styles as utility classes */
+.t-display { font: 700 28px/34px var(--font-sans); letter-spacing: -0.5px; }
+.t-h1 { font: 700 22px/28px var(--font-sans); letter-spacing: -0.3px; }
+.t-h2 { font: 600 18px/24px var(--font-sans); letter-spacing: -0.2px; }
+.t-h3 { font: 600 15px/20px var(--font-sans); }
+.t-body { font: 400 14px/20px var(--font-sans); }
+.t-body-m { font: 500 14px/20px var(--font-sans); }
+.t-small { font: 400 13px/18px var(--font-sans); }
+.t-small-m { font: 500 13px/18px var(--font-sans); }
+.t-caption { font: 400 12px/16px var(--font-sans); }
+.t-caption-m { font: 500 12px/16px var(--font-sans); }
+.t-label { font: 500 11px/14px var(--font-mono); letter-spacing: 0.4px; text-transform: uppercase; }
+.t-mono { font: 400 12px/16px var(--font-mono); }
+.t-number { font: 500 20px/24px var(--font-mono); letter-spacing: -0.3px; }
+
+.c-secondary { color: var(--color-text-secondary); }
+.c-tertiary { color: var(--color-text-tertiary); }
+.c-brand { color: var(--color-text-brand); }
+.c-accent { color: var(--color-text-accent); }
+.c-success { color: var(--color-text-success); }
+.c-danger { color: var(--color-text-danger); }

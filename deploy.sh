@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+# Build and publish dist/ to the gh-pages branch (GitHub Pages source).
+set -e
+npm run build
+cd dist
+touch .nojekyll
+git init -q -b gh-pages
+git add -A
+git commit -q -m "Deploy $(date -u +%Y-%m-%dT%H:%MZ)"
+git push -q -f "$(git -C .. remote get-url origin)" gh-pages
+rm -rf .git
