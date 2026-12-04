@@ -9,5 +9,5 @@ git config user.name "$(git -C .. config user.name)"
 git config user.email "$(git -C .. config user.email)"
 git add -A
 git commit -q -m "Deploy $(date -u +%Y-%m-%dT%H:%MZ)"
-git push -q -f "$(git -C .. remote get-url origin)" gh-pages
+git -c credential.helper= -c credential.helper="!gh auth git-credential" push -q -f "$(git -C .. remote get-url origin)" gh-pages
 rm -rf .git
