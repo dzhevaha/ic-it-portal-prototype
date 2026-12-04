@@ -33,7 +33,6 @@ export function MeDashboard() {
     <div className="page">
       <div className="page-head">
         <div className="titles col gap-4"><span className="t-label c-tertiary">{longDay(today())}</span><h1 className="t-display">Hi, {me.firstName}</h1></div>
-        <div className="row hide-mobile"><Button variant="primary" icon="flight" onClick={() => setLeave(true)}>Request vacation</Button></div>
       </div>
       {c.missing > 0 && <Alert title={`Your profile is ${c.percent}% complete`} action={<Button size="s" variant="primary" onClick={() => nav(c.docs.length && !c.fields.length ? '/me/documents' : '/me/profile')}>Complete</Button>}>
         HR needs: {[...c.fields, ...c.docs.map(d => d.name)].join(', ')}.</Alert>}
@@ -49,7 +48,7 @@ export function MeDashboard() {
             <div className="row" style={{ alignItems: 'baseline', gap: 6 }}><span className="t-number">{b.left}</span><span className="t-small c-secondary">of {b.entitlement} days left{b.planned ? ` · ${b.planned} pending` : ''}</span></div>
             <div className="bar" style={{ margin: '10px 0' }}><span style={{ width: `${((b.used + b.planned) / b.entitlement) * 100}%` }} /></div>
             {next && <div className="row t-small" style={{ marginBottom: 12 }}><Icon name={leaveIcon(next.type)} size={18} color="var(--color-icon-brand)" /><span className="grow">{next.type} · {range(next.from, next.to, false)}</span><Badge tone={next.status === 'approved' ? 'success' : 'warning'} dot>{next.status === 'approved' ? 'Approved' : 'Pending'}</Badge></div>}
-            <Button block icon="add" onClick={() => setLeave(true)}>Request vacation</Button>
+            <Button block variant="primary" icon="add" onClick={() => setLeave(true)}>Request vacation</Button>
           </Card>
           <Card title={<span className="row"><Icon name="event_busy" />Who’s out today</span>} action={<button className="link-btn" onClick={() => setOut(true)}>{outToday.length}</button>}>
             <div style={{ paddingBottom: 8 }}>{outToday.slice(0, 3).map(e => { const r = absenceOn(state.leaveRequests, e.id, today())!; return <PersonRow key={e.id} employeeId={e.id} meta={`${r.type} · until ${dmy(r.to)}`} trailing={<Icon name={leaveIcon(r.type)} color="var(--color-icon-tertiary)" />} /> })}

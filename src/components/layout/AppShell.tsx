@@ -194,12 +194,8 @@ function QuickAdd() {
   const nav = useNavigate()
   const { mode, userId } = useSession()
   const [leave, setLeave] = useState(false)
-  if (mode === 'me') return (
-    <>
-      <button className="btn btn-primary" onClick={() => setLeave(true)}><Icon name="add" />Request vacation</button>
-      {leave && <NewLeaveDialog employeeId={userId} onClose={() => setLeave(false)} />}
-    </>
-  )
+  // Employee: no header button. Vacation is requested from the "My vacation" card and the Vacation page (mobile: the + button).
+  if (mode === 'me') return null
   return (
     <Popover align="right" width={240} trigger={(_, toggle) => <button className="btn btn-primary" onClick={toggle}><Icon name="add" />New</button>}>
       {close => <Menu onClose={close} items={[
