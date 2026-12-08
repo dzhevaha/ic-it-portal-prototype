@@ -49,3 +49,13 @@ export const ago = (iso: string) => {
   return dmy(iso.slice(0, 10))
 }
 export const time = (iso: string) => iso.slice(11, 16)
+
+/** Length of service, "3 y 10 m" (or "10 m" under a year). */
+export const tenure = (from: ISODate, to: ISODate) => {
+  const a = parse(from), b = parse(to)
+  let m = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth()
+  if (b.getUTCDate() < a.getUTCDate()) m--
+  m = Math.max(0, m)
+  const y = Math.floor(m / 12)
+  return y ? `${y} y ${m % 12} m` : `${m % 12} m`
+}

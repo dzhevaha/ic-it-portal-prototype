@@ -54,7 +54,7 @@ src/
 |---|---|
 | `/admin` | Dashboard: stats, Needs attention, feed, who's out, birthdays |
 | `/admin/inbox?f=approvals\|missing\|expiring\|done` | Inbox: everything that needs HR action |
-| `/admin/employees?office=External&incomplete=1&upload=1` | Employees: Internal/External, search, filters, bulk reminder/archive |
+| `/admin/employees?office=External&incomplete=1&upload=1` | Employees: All / Internal / External, search, department and employment filters, incomplete-only toggle |
 | `/admin/employees/new` | Add employee (2 steps) |
 | `/admin/employees/archive` | Archive and restore |
 | `/admin/employees/:id/(documents\|vacation\|history)` | Employee: Profile (Save, change requests), Documents, Vacation, History |
@@ -75,7 +75,7 @@ On screens narrower than 768px the sidebar is replaced by a mobile header and a 
 1. **An employee changes their profile.** My profile → edit fields → *Send to HR*. The changes are stored as `ProfileChange` with status `pending`, and HR is notified. HR sees a card on the employee's Profile and in the Inbox and can approve or reject each field or all at once. A rejection requires a comment, which the employee sees as a card on My profile and in notifications.
 2. **Documents.** The employee uploads a file and it goes to `review`. HR either approves it, or rejects it with a reason, a comment and an optional *request new upload* with a due date. The employee sees the comment and an *Upload again* button. HR can request a missing document with a due date and message, upload on the employee's behalf (approved immediately), replace a file, or delete one. Employees can delete files they uploaded themselves.
 3. **Vacation.** The employee sends a request; working days are counted with the employee's country holidays. HR approves, or declines with a required reason. The employee sees the reason and can request other dates or cancel. HR can add an absence directly; it is approved immediately.
-4. **Missing data.** Required items depend on the office type (Settings → Document rules) and the employee's country. Completeness % appears in the avatar ring. HR sends reminders to one employee or in bulk.
+4. **Missing data.** Required items depend on the office type (Settings → Document rules) and the employee's country. Completeness % appears in the avatar ring. HR sends a reminder from the employee profile.
 
 ## API contract
 

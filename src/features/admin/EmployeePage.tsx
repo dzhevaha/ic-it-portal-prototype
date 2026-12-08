@@ -4,7 +4,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
 import type { Employee, EmployeeDocument, Role } from '../../types'
 import { balance, completeness, countDays, fullName, initials, missingFields } from '../../lib/selectors'
-import { ago, diffDays, dmy, today } from '../../lib/date'
+import { ago, diffDays, dmy, tenure, today } from '../../lib/date'
 import { Alert, Avatar, Badge, Button, Card, Empty, Icon, IconButton } from '../../components/ui/basics'
 import { Checkbox, Radio, SelectField, TextField } from '../../components/ui/forms'
 import { MoreMenu, Tabs } from '../../components/ui/navigation'
@@ -22,12 +22,12 @@ export function EmployeePage() {
   if (!e) return <Navigate to="/admin/employees" replace />
   const c = completeness(e, state.documents, state.documentRules[e.officeType])
   const docsMissing = c.docs.length
-  const list = state.employees.filter(x => x.status === e.status && x.officeType === e.officeType)
+  const list = state.employees.filter(x => x.status === e.status)
   const idx = list.findIndex(x => x.id === e.id)
   return (
     <div className="page">
       <div className="row between">
-        <button className="crumbs link-btn" onClick={() => nav(e.status === 'archived' ? '/admin/employees/archive' : `/admin/employees${e.officeType === 'External' ? '?office=External' : ''}`)}><Icon name="chevron_left" />{e.status === 'archived' ? 'Archive' : 'Employees'} <span className="c-tertiary">/ {e.officeType}</span></button>
+        <button className="crumbs link-btn" onClick={() => nav(e.status === 'archived' ? '/admin/employees/archive' : '/admin/employees')}><Icon name="chevron_left" />{e.status === 'archived' ? 'Archive' : 'Employees'}</button>
         <span className="row t-mono c-tertiary hide-mobile">{idx + 1} of {list.length}
           <IconButton icon="chevron_left" label="Previous" plain disabled={idx <= 0} onClick={() => nav(`/admin/employees/${list[idx - 1].id}/${tab}`)} />
           <IconButton icon="chevron_right" label="Next" plain disabled={idx >= list.length - 1} onClick={() => nav(`/admin/employees/${list[idx + 1].id}/${tab}`)} /></span>
@@ -52,9 +52,10 @@ function Header({ e, percent, tab }: { e: Employee; percent: number; tab: Tab })
   const [remind, setRemind] = useState(false)
   const [archive, setArchive] = useState(false)
   const [office, setOffice] = useState(false)
+  const [restore, setRestore] = useState(false)
+  const { actions } = usePortal()
   const nav = useNavigate()
   const manager = state.employees.find(x => x.id === e.managerId)
-  const years = diffDays(e.workFrom, today()) / 365
   const menu = [
     { label: 'Send login link', icon: 'mail', onClick: () => alert(`Login link sent to ${e.email}`) },
     { label: 'Reset portal access', icon: 'lock_reset', onClick: () => alert('Access reset (demo)') },
@@ -69,7 +70,7 @@ function Header({ e, percent, tab }: { e: Employee; percent: number; tab: Tab })
           <div className="row"><h1 className="t-h1">{fullName(e)}</h1><Badge tone={e.status === 'active' ? 'success' : 'neutral'} dot>{e.status === 'active' ? 'Active' : 'Archived'}</Badge></div>
           <span className="t-small c-secondary">{e.position} · {state.departments.find(d => d.id === e.departmentId)?.name}{manager ? ` · reports to ${fullName(manager)}` : ''}</span>
           <div className="row wrap" style={{ gap: 6, justifyContent: mobile ? 'center' : undefined }}>
-            <Badge tone="brand">{e.officeType}</Badge><Badge>{e.employment}</Badge><Badge>Since {dmy(e.workFrom)} · {Math.floor(years)} y {Math.round((years % 1) * 12)} m</Badge>{e.extension && <Badge>Ext. {e.extension}</Badge>}
+            <Badge tone="brand">{e.officeType}</Badge><Badge>{e.employment}</Badge><Badge>{e.status === 'archived' && e.archivedAt ? `${dmy(e.workFrom)} – ${dmy(e.archivedAt)} · ${tenure(e.workFrom, e.archivedAt)}` : `Since ${dmy(e.workFrom)} · ${tenure(e.workFrom, today())}`}</Badge>{e.extension && <Badge>Ext. {e.extension}</Badge>}
           </div>
           <div className="row wrap t-small c-secondary hide-mobile" style={{ gap: 16 }}>
             <a className="row" href={`mailto:${e.email}`}><Icon name="mail" size={16} />{e.email}</a>
@@ -90,11 +91,14 @@ function Header({ e, percent, tab }: { e: Employee; percent: number; tab: Tab })
             <MoreMenu items={menu} />
           </div>
         ))}
-        {e.status === 'archived' && <Button icon="restore" onClick={() => nav('/admin/employees/archive')}>Restore in Archive</Button>}
+        {e.status === 'archived' && <Button icon="restore" onClick={() => setRestore(true)}>Restore from Archive</Button>}
       </div>
       {remind && <ReminderDialog employeeIds={[e.id]} onClose={() => setRemind(false)} />}
       {archive && <ArchiveDialog employeeId={e.id} onClose={() => setArchive(false)} onDone={() => nav('/admin/employees')} />}
       {office && <OfficeTypeDialog e={e} onClose={() => setOffice(false)} />}
+      {restore && <ConfirmDialog title={`Restore ${fullName(e)}?`} text="The profile becomes active again and appears in Employees." confirm="Restore" icon="restore" onClose={() => setRestore(false)} onConfirm={() => actions.restoreEmployee(e.id)}>
+        <Checkbox label={`Send a new login link to ${e.firstName}`} defaultChecked />
+      </ConfirmDialog>}
     </section>
   )
 }
