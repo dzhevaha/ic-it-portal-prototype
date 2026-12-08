@@ -47,12 +47,16 @@ function build(): Px[] {
 
 const PIXELS = build()
 
-const REACH = 52 // px around the cursor in which squares step aside
+/** Grid lookup: occupied[col][row from top] → index in PIXELS. */
+const OCCUPIED: (number | undefined)[][] = Array.from({ length: COLS }, () => [])
+PIXELS.forEach((p, i) => { OCCUPIED[p.x / CELL][p.y / CELL] = i })
 
 /**
- * Hover interaction: squares near the cursor jump one grid cell away from it and settle back when it
- * moves on. Listens on the whole sidebar (menu items sit above the pattern), updates the DOM directly
- * so moving the mouse does not re-render React. Off for touch and reduced-motion users.
+ * Hover interaction. When the cursor is over a square, that square and the ones stacked on top of it
+ * (up to the first empty cell) lift by one cell — neighbours are pushed up, nothing overlaps. When the
+ * cursor moves off, they drop back into place. Hit-testing uses the original grid, so a lifted stack
+ * stays up while the cursor stays in that cell. Listens on the whole sidebar (menu items sit above the
+ * pattern) and updates the DOM directly, no React re-renders. Off for touch and reduced-motion users.
  */
 export function PixelDrift() {
   const ref = useRef<SVGSVGElement>(null)
@@ -61,25 +65,24 @@ export function PixelDrift() {
     const host = svg?.closest('.sidebar') as HTMLElement | null
     if (!svg || !host || matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(hover: hover)').matches) return
     const rects = Array.from(svg.querySelectorAll('rect'))
-    let frame = 0, last: { x: number; y: number } | null = null
-    const apply = () => {
-      frame = 0
+    let lifted = new Set<number>(), key = ''
+    const update = (x: number | null, y: number | null) => {
       const box = svg.getBoundingClientRect()
-      rects.forEach((el, i) => {
-        let dx = 0, dy = 0
-        if (last) {
-          const vx = PIXELS[i].x + CELL / 2 - (last.x - box.left), vy = PIXELS[i].y + CELL / 2 - (last.y - box.top)
-          const d = Math.hypot(vx, vy)
-          if (d < REACH) { dx = Math.round(vx / (d || 1)) * CELL; dy = Math.round(vy / (d || 1)) * CELL; if (!dx && !dy) dy = -CELL }
-        }
-        el.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : ''
-      })
+      const col = x === null ? -1 : Math.floor((x - box.left) / CELL), row = y === null ? -1 : Math.floor((y - box.top) / CELL)
+      const k = `${col}:${row}`
+      if (k === key) return
+      key = k
+      const next = new Set<number>()
+      if (OCCUPIED[col]?.[row] !== undefined) for (let r = row; r >= 0 && OCCUPIED[col][r] !== undefined; r--) next.add(OCCUPIED[col][r]!)
+      lifted.forEach(i => { if (!next.has(i)) { rects[i].classList.remove('up'); rects[i].style.transform = '' } })
+      next.forEach(i => { if (!lifted.has(i)) { rects[i].classList.add('up'); rects[i].style.transform = `translateY(-${CELL}px)` } })
+      lifted = next
     }
-    const move = (e: PointerEvent) => { last = { x: e.clientX, y: e.clientY }; if (!frame) frame = requestAnimationFrame(apply) }
-    const leave = () => { last = null; if (!frame) frame = requestAnimationFrame(apply) }
+    const move = (e: PointerEvent) => update(e.clientX, e.clientY)
+    const leave = () => update(null, null)
     host.addEventListener('pointermove', move)
     host.addEventListener('pointerleave', leave)
-    return () => { host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave); cancelAnimationFrame(frame) }
+    return () => { host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave) }
   }, [])
   return (
     <svg ref={ref} className="pixel-drift" aria-hidden="true" width={COLS * CELL} height={ROWS * CELL} viewBox={`0 0 ${COLS * CELL} ${ROWS * CELL}`}>
