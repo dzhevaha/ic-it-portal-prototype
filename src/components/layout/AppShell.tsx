@@ -1,4 +1,5 @@
 /** Sidebar + topbar on desktop, header + bottom tab bar on mobile. */
+import { PixelDrift } from './PixelDrift'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
@@ -80,7 +81,7 @@ function Sidebar() {
       <nav className="col" style={{ gap: 2 }}>
         {main.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name={n.icon} />{n.label}{n.count ? <Count n={n.count} /> : null}</NavLink>)}
       </nav>
-      <div className="sidebar-spacer" />
+      <div className="sidebar-spacer"><div className="pixel-clip"><PixelDrift /></div></div>
       <NavLink to={mode === 'admin' ? '/admin/settings' : '/me/settings'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name="tune" />Settings</NavLink>
       <UserCard />
     </aside>

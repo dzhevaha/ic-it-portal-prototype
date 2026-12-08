@@ -12,7 +12,13 @@
 .nav-item.active { background: var(--color-bg-brand-subtle); color: var(--color-text-brand); font-weight: 500; }
 .nav-item.active .icon { color: var(--color-icon-brand); }
 .nav-item .count { margin-left: auto; }
-.sidebar-spacer { flex: 1; }
+.sidebar > * { position: relative; z-index: 1; }
+.sidebar > .sidebar-spacer { z-index: 0; flex: 1; min-height: 0; }
+/* Pixel motif. The clip box runs from the end of the menu to the bottom edge of the sidebar (spacer + ~124px footer).
+   About 300px of the pattern shows above the footer; when the spacer is shorter, the pattern starts right under
+   the menu and slides down past the bottom edge instead of covering the menu. */
+.pixel-clip { position: absolute; top: 0; left: -12px; right: -12px; height: calc(100% + 124px); overflow: hidden; pointer-events: none; }
+.pixel-drift { position: absolute; left: 0; top: max(0px, calc(100% - 424px)); display: block; }
 .user-card { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: var(--radius-md); background: var(--color-bg-subtle); border: 0; width: 100%; text-align: left; }
 .user-card:hover { background: var(--color-bg-muted); }
 
