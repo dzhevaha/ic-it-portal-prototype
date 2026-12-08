@@ -27,8 +27,11 @@
 .icon-btn:hover { background: var(--color-bg-subtle); }
 .icon-btn.plain { border-color: transparent; background: transparent; }
 .icon-btn.danger .icon { color: var(--color-icon-danger); }
-.link-btn { background: none; border: 0; padding: 0; color: var(--color-text-brand); font: 500 13px/18px var(--font-sans); }
-.link-btn:hover { text-decoration: underline; }
+/* Text-style actions (Clear filters, back links…): no underline, a light grey pill on hover like ghost buttons.
+   Padding is offset by negative margin so the text stays where the layout puts it. */
+.link-btn { background: none; border: 0; padding: 4px 8px; margin: -4px -8px; border-radius: 6px; color: var(--color-text-brand); font: 500 13px/18px var(--font-sans); cursor: pointer; transition: background-color .12s; }
+.link-btn:hover, a.crumbs:hover { background: var(--color-bg-subtle); text-decoration: none; }
+.link-btn:focus-visible, a.crumbs:focus-visible { outline: 2px solid var(--color-border-focus, var(--color-text-brand)); outline-offset: 0; }
 
 /* ===== Badge ===== */
 .badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: var(--radius-sm);

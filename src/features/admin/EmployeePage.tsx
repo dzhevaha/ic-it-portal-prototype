@@ -73,8 +73,8 @@ function Header({ e, percent, tab }: { e: Employee; percent: number; tab: Tab })
             <Badge tone="brand">{e.officeType}</Badge><Badge>{e.employment}</Badge><Badge>{e.status === 'archived' && e.archivedAt ? `${dmy(e.workFrom)} – ${dmy(e.archivedAt)} · ${tenure(e.workFrom, e.archivedAt)}` : `Since ${dmy(e.workFrom)} · ${tenure(e.workFrom, today())}`}</Badge>{e.extension && <Badge>Ext. {e.extension}</Badge>}
           </div>
           <div className="row wrap t-small c-secondary hide-mobile" style={{ gap: 16 }}>
-            <a className="row" href={`mailto:${e.email}`}><Icon name="mail" size={16} />{e.email}</a>
-            <a className="row" href={`tel:${e.phone}`}><Icon name="phone" size={16} />{e.phone}</a>
+            <a className="row link-btn" href={`mailto:${e.email}`}><Icon name="mail" size={16} />{e.email}</a>
+            <a className="row link-btn" href={`tel:${e.phone}`}><Icon name="phone" size={16} />{e.phone}</a>
             <span className="row"><Icon name="cake" size={16} />{dmy(e.birthday).slice(0, 5)}</span>
           </div>
         </div>
@@ -242,7 +242,7 @@ function DocumentsTab({ e }: { e: Employee }) {
   return (
     <div className="stack">
       <section className="card">
-        <div className="card-head"><h3 className="t-h3">Required for {e.officeType} · {e.country} · {required.filter(d => d.status === 'approved').length} of {required.length}</h3><a className="t-small-m" href="#/admin/settings">Edit checklist rules →</a></div>
+        <div className="card-head"><h3 className="t-h3">Required for {e.officeType} · {e.country} · {required.filter(d => d.status === 'approved').length} of {required.length}</h3><a className="link-btn" href="#/admin/settings">Edit checklist rules →</a></div>
         {required.map(row)}
         {optional.map(r => <div key={r.item} className="list-row"><div className="file-tile"><Icon name="description" color="var(--color-icon-tertiary)" /></div><div className="grow col" style={{ gap: 2 }}><span className="t-small-m">{r.item}</span><span className="t-caption c-secondary">Optional for this employee</span></div><Badge>Optional</Badge><Button size="s" icon="upload" onClick={() => setUpload({ type: r.item as EmployeeDocument['type'] })}>Upload</Button></div>)}
       </section>
