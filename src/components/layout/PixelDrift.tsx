@@ -13,7 +13,7 @@ const CELL = 24
 const COLS = 10 // 240px sidebar
 const ROWS = 18 // 432px: ~300px above the footer + the part under it
 
-/** Small seeded PRNG so the pattern is the same on every render and in Figma. */
+/** Small seeded PRNG. The seed is picked once per page load, so the pattern is new on every load but stays put while you navigate. */
 function rng(seed: number) {
   return () => {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0
@@ -26,7 +26,7 @@ function rng(seed: number) {
 type Px = { x: number; y: number; o: number }
 
 function build(): Px[] {
-  const r = rng(27)
+  const r = rng(Math.floor(Math.random() * 2 ** 31))
   const out: Px[] = []
   // Jagged skyline of the mass, in rows from the bottom.
   const sky = Array.from({ length: COLS }, (_, c) => 7 + Math.round(1.8 * Math.sin(c * 0.8 + 0.6) + r() * 2))
