@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 /**
  * Brand pixel squares for the sidebar background: a solid mass at the bottom that breaks up into
  * single pixels drifting upwards (same motif as the LinkedIn / Facebook covers, but pale).
@@ -45,9 +47,42 @@ function build(): Px[] {
 
 const PIXELS = build()
 
+const REACH = 52 // px around the cursor in which squares step aside
+
+/**
+ * Hover interaction: squares near the cursor jump one grid cell away from it and settle back when it
+ * moves on. Listens on the whole sidebar (menu items sit above the pattern), updates the DOM directly
+ * so moving the mouse does not re-render React. Off for touch and reduced-motion users.
+ */
 export function PixelDrift() {
+  const ref = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    const svg = ref.current
+    const host = svg?.closest('.sidebar') as HTMLElement | null
+    if (!svg || !host || matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(hover: hover)').matches) return
+    const rects = Array.from(svg.querySelectorAll('rect'))
+    let frame = 0, last: { x: number; y: number } | null = null
+    const apply = () => {
+      frame = 0
+      const box = svg.getBoundingClientRect()
+      rects.forEach((el, i) => {
+        let dx = 0, dy = 0
+        if (last) {
+          const vx = PIXELS[i].x + CELL / 2 - (last.x - box.left), vy = PIXELS[i].y + CELL / 2 - (last.y - box.top)
+          const d = Math.hypot(vx, vy)
+          if (d < REACH) { dx = Math.round(vx / (d || 1)) * CELL; dy = Math.round(vy / (d || 1)) * CELL; if (!dx && !dy) dy = -CELL }
+        }
+        el.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : ''
+      })
+    }
+    const move = (e: PointerEvent) => { last = { x: e.clientX, y: e.clientY }; if (!frame) frame = requestAnimationFrame(apply) }
+    const leave = () => { last = null; if (!frame) frame = requestAnimationFrame(apply) }
+    host.addEventListener('pointermove', move)
+    host.addEventListener('pointerleave', leave)
+    return () => { host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave); cancelAnimationFrame(frame) }
+  }, [])
   return (
-    <svg className="pixel-drift" aria-hidden="true" width={COLS * CELL} height={ROWS * CELL} viewBox={`0 0 ${COLS * CELL} ${ROWS * CELL}`}>
+    <svg ref={ref} className="pixel-drift" aria-hidden="true" width={COLS * CELL} height={ROWS * CELL} viewBox={`0 0 ${COLS * CELL} ${ROWS * CELL}`}>
       {PIXELS.map((p, i) => <rect key={i} x={p.x} y={p.y} width={CELL} height={CELL} fill="#ff6d19" fillOpacity={p.o} />)}
     </svg>
   )
