@@ -1,6 +1,6 @@
 /** Employee: my vacation, my profile (changes go to HR), my documents, settings. */
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
 import { CURRENT_EMPLOYEE_ID } from '../../data/seed'
 import type { Employee, EmployeeDocument, LeaveRequest } from '../../types'
@@ -12,7 +12,7 @@ import { Segment } from '../../components/ui/navigation'
 import { Dialog, Drawer } from '../../components/ui/overlays'
 import { ConfirmDialog, NewLeaveDialog, UploadDialog } from '../shared/dialogs'
 import { CommentCard, DocumentRow, LeaveRow, PageHeader, Stat } from '../shared/parts'
-import { useIsMobile } from '../../lib/session'
+import { useIsMobile, useSession } from '../../lib/session'
 import { ModeSwitch } from '../../components/layout/AppShell'
 import { ThemeCard } from '../shared/ThemeCard'
 
@@ -104,6 +104,7 @@ export function MyProfile() {
   return (
     <div className="page">
       {mobile && <ModeSwitch />}
+      {mobile && <Link to="/me/settings" className="card list-row clickable" style={{ textDecoration: 'none', color: 'inherit' }}><Icon name="tune" color="var(--color-icon-brand)" /><div className="grow col" style={{ gap: 0 }}><span className="t-body-m">Settings</span><span className="t-caption c-secondary">Theme, notifications, language</span></div><Icon name="chevron_right" /></Link>}
       <section className="card row wrap" style={{ padding: mobile ? 16 : 24, gap: 20 }}>
         <Avatar text={initials(me)} size={mobile ? 64 : 88} progress={c.percent} />
         <div className="grow col gap-4"><h1 className="t-h1">{fullName(me)}</h1><span className="t-small c-secondary">{me.position} · {dept?.name}</span>
@@ -192,7 +193,7 @@ export function MyDocuments() {
 
 /* ------------------------------ Settings ------------------------------ */
 export function MeSettings() {
-  const me = useMe()
+  const me = useSession().user
   const mobile = useIsMobile()
   const [prefs, setPrefs] = useState<{ email: boolean; portal: boolean; birthdays: boolean; news: boolean; language: string }>(() => {
     const defaults = { email: true, portal: true, birthdays: true, news: false, language: 'English' }

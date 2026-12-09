@@ -65,7 +65,7 @@ function UserCard() {
       </button>
     )}>
       {close => <Menu title={user.email} onClose={close} items={mode === 'admin'
-        ? [{ label: 'My profile', icon: 'person', onClick: () => nav('/me/profile') }, { label: 'Switch to My space', icon: 'home', onClick: () => nav('/me') }, { label: 'Notification settings', icon: 'notifications', onClick: () => nav('/me/settings') }, '-', { label: 'Sign out', icon: 'logout', danger: true, onClick: () => alert('Signed out (demo)') }]
+        ? [{ label: 'My profile', icon: 'person', onClick: () => nav('/me/profile') }, { label: 'Switch to My space', icon: 'home', onClick: () => nav('/me') }, { label: 'Notification settings', icon: 'notifications', onClick: () => nav('/admin/me/settings') }, '-', { label: 'Sign out', icon: 'logout', danger: true, onClick: () => alert('Signed out (demo)') }]
         : [{ label: 'My profile', icon: 'person', onClick: () => nav('/me/profile') }, { label: 'Settings', icon: 'tune', onClick: () => nav('/me/settings') }, '-', { label: 'Sign out', icon: 'logout', danger: true, onClick: () => alert('Signed out (demo)') }]} />}
     </Popover>
   )
@@ -224,7 +224,7 @@ function Topbar() {
 const TITLES: [RegExp, string][] = [
   [/^\/admin\/?$/, 'Dashboard'], [/^\/admin\/inbox/, 'Inbox'], [/^\/admin\/employees\/new/, 'Add employee'], [/^\/admin\/employees\/archive/, 'Archive'],
   [/^\/admin\/employees\/.+/, 'Employee'], [/^\/admin\/employees/, 'People'], [/^\/admin\/vacation/, 'Vacation'], [/^\/admin\/news/, 'News & posts'],
-  [/^\/admin\/settings/, 'Settings'], [/^\/admin\/me/, 'Me'], [/notifications/, 'Notifications'], [/search/, 'Search'],
+  [/^\/admin\/settings/, 'Settings'], [/^\/admin\/me\/settings/, 'Settings'], [/^\/admin\/me/, 'Me'], [/notifications/, 'Notifications'], [/search/, 'Search'],
   [/^\/me\/?$/, 'Dashboard'], [/^\/me\/news\/.+/, 'Post'], [/^\/me\/news/, 'News'], [/^\/me\/vacation/, 'Vacation'], [/^\/me\/profile/, 'My profile'],
   [/^\/me\/documents/, 'Documents'], [/^\/me\/settings/, 'Settings'],
 ]

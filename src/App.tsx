@@ -36,6 +36,7 @@ export default function App() {
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="me" element={<AdminMe />} />
+            <Route path="me/settings" element={<MeSettings />} />
           </Route>
           <Route path="/me" element={<AppShell />}>
             <Route index element={<MeDashboard />} />
