@@ -14,6 +14,7 @@ import { ConfirmDialog, NewLeaveDialog, UploadDialog } from '../shared/dialogs'
 import { CommentCard, DocumentRow, LeaveRow, PageHeader, Stat } from '../shared/parts'
 import { useIsMobile } from '../../lib/session'
 import { ModeSwitch } from '../../components/layout/AppShell'
+import { ThemeCard } from '../shared/ThemeCard'
 
 const ME = CURRENT_EMPLOYEE_ID
 const useMe = () => { const { state } = usePortal(); return state.employees.find(e => e.id === ME)! }
@@ -208,6 +209,7 @@ export function MeSettings() {
           <Toggle label="Weekly news digest by e-mail" checked={prefs.news} onChange={ev => set('news', ev.target.checked)} />
         </div>
       </Card>
+      <ThemeCard />
       <Card title="Language" pad>
         <SelectField label="Portal language" value={prefs.language} onChange={ev => set('language', ev.target.value)} options={['English', 'Deutsch', 'Українська', 'Čeština']} help="Translations are planned for the next iteration." />
       </Card>

@@ -10,9 +10,10 @@ import { MoreMenu, Segment, Tabs } from '../../components/ui/navigation'
 import { Dialog } from '../../components/ui/overlays'
 import { ConfirmDialog } from '../shared/dialogs'
 import { PageHeader } from '../shared/parts'
+import { ThemeCard } from '../shared/ThemeCard'
 import { useIsMobile } from '../../lib/session'
 
-type Tab = 'documents' | 'departments' | 'vacation' | 'roles' | 'integrations'
+type Tab = 'documents' | 'departments' | 'vacation' | 'roles' | 'integrations' | 'appearance'
 
 export function AdminSettings() {
   const { tab = 'documents' } = useParams()
@@ -23,13 +24,14 @@ export function AdminSettings() {
     <div className="page">
       <PageHeader title="Settings" subtitle="Rules that apply to all employees" actions={<Button variant="ghost" icon="restart_alt" onClick={() => setReset(true)}>Reset demo data</Button>} />
       <div style={{ overflowX: 'auto' }}>
-        <Tabs value={tab as Tab} onChange={t => nav(t === 'documents' ? '/admin/settings' : `/admin/settings/${t}`)} items={[{ value: 'documents', label: 'Document rules' }, { value: 'departments', label: 'Departments' }, { value: 'vacation', label: 'Vacation policies' }, { value: 'roles', label: 'Roles & access' }, { value: 'integrations', label: 'Integrations' }]} />
+        <Tabs value={tab as Tab} onChange={t => nav(t === 'documents' ? '/admin/settings' : `/admin/settings/${t}`)} items={[{ value: 'documents', label: 'Document rules' }, { value: 'departments', label: 'Departments' }, { value: 'vacation', label: 'Vacation policies' }, { value: 'roles', label: 'Roles & access' }, { value: 'integrations', label: 'Integrations' }, { value: 'appearance', label: 'Appearance' }]} />
       </div>
       {tab === 'documents' && <DocumentRules />}
       {tab === 'departments' && <Departments />}
       {tab === 'vacation' && <Policies />}
       {tab === 'roles' && <Roles />}
       {tab === 'integrations' && <Integrations />}
+      {tab === 'appearance' && <div style={{ maxWidth: 760 }}><ThemeCard /></div>}
       {reset && <ConfirmDialog title="Reset demo data?" text="All changes you made in this prototype are discarded and the initial data is restored." confirm="Reset" danger icon="restart_alt" onClose={() => setReset(false)} onConfirm={actions.resetDemo} />}
     </div>
   )

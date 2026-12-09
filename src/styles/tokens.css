@@ -84,6 +84,59 @@
   --content-max: 1200px;
 }
 
+/* Dark theme: same token names, warm-neutral greys to match the light palette; brand blue lifted for contrast. */
+:root { color-scheme: light; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg-page: #121311;
+  --color-bg-surface: #1b1c1a;
+  --color-bg-subtle: #252623;
+  --color-bg-muted: #30312d;
+  --color-bg-inverse: #f4f5f0;
+  --color-bg-brand: #2f63f0;
+  --color-bg-brand-hover: #4a78f5;
+  --color-bg-brand-subtle: #1a2440;
+  --color-bg-accent: #ff6d19;
+  --color-bg-accent-subtle: #3a2416;
+  --color-bg-success: #1f9d5e;
+  --color-bg-success-subtle: #15301f;
+  --color-bg-warning: #d99a00;
+  --color-bg-warning-subtle: #33290f;
+  --color-bg-danger: #e0463a;
+  --color-bg-danger-subtle: #3a1815;
+
+  --color-text-primary: #f0f1eb;
+  --color-text-secondary: #abada4;
+  --color-text-tertiary: #7d7f77;
+  --color-text-on-brand: #ffffff;
+  --color-text-brand: #86a6ff;
+  --color-text-accent: #ff9150;
+  --color-text-success: #5ccf92;
+  --color-text-warning: #f0bb45;
+  --color-text-danger: #ff8075;
+
+  --color-border-default: #30312d;
+  --color-border-strong: #484943;
+  --color-border-focus: #86a6ff;
+  --color-border-brand: #86a6ff;
+  --color-border-accent: #ff6d19;
+  --color-border-success: #1f9d5e;
+  --color-border-warning: #d99a00;
+  --color-border-danger: #e0463a;
+
+  --color-icon-default: #abada4;
+  --color-icon-tertiary: #7d7f77;
+  --color-icon-brand: #86a6ff;
+  --color-icon-on-brand: #ffffff;
+  --color-icon-accent: #ff9150;
+  --color-icon-success: #5ccf92;
+  --color-icon-warning: #f0bb45;
+  --color-icon-danger: #ff8075;
+
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
 /* Text styles as utility classes */
 .t-display { font: 700 28px/34px var(--font-sans); letter-spacing: -0.5px; }
 .t-h1 { font: 700 22px/28px var(--font-sans); letter-spacing: -0.3px; }

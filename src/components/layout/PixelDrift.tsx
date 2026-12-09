@@ -56,14 +56,15 @@ PIXELS.forEach((p, i) => { OCCUPIED[p.x / CELL][p.y / CELL] = i })
  * (up to the first empty cell) lift by one cell — neighbours are pushed up, nothing overlaps. When the
  * cursor moves off, they drop back into place. Hit-testing uses the original grid, so a lifted stack
  * stays up while the cursor stays in that cell. Listens on the whole sidebar (menu items sit above the
- * pattern) and updates the DOM directly, no React re-renders. Off for touch and reduced-motion users.
+ * pattern) and updates the DOM directly, no React re-renders. Touch is ignored per event (not via
+ * `hover: hover`, which is false on Windows touch laptops); with reduced motion the squares move without animation.
  */
 export function PixelDrift() {
   const ref = useRef<SVGSVGElement>(null)
   useEffect(() => {
     const svg = ref.current
     const host = svg?.closest('.sidebar') as HTMLElement | null
-    if (!svg || !host || matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(hover: hover)').matches) return
+    if (!svg || !host) return
     const rects = Array.from(svg.querySelectorAll('rect'))
     let lifted = new Set<number>(), key = ''
     const update = (x: number | null, y: number | null) => {
@@ -78,7 +79,7 @@ export function PixelDrift() {
       next.forEach(i => { if (!lifted.has(i)) { rects[i].classList.add('up'); rects[i].style.transform = `translateY(-${CELL}px)` } })
       lifted = next
     }
-    const move = (e: PointerEvent) => update(e.clientX, e.clientY)
+    const move = (e: PointerEvent) => { if (e.pointerType !== 'touch') update(e.clientX, e.clientY) }
     const leave = () => update(null, null)
     host.addEventListener('pointermove', move)
     host.addEventListener('pointerleave', leave)
