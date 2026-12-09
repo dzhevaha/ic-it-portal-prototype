@@ -193,6 +193,7 @@ export function MyDocuments() {
 /* ------------------------------ Settings ------------------------------ */
 export function MeSettings() {
   const me = useMe()
+  const mobile = useIsMobile()
   const [prefs, setPrefs] = useState<{ email: boolean; portal: boolean; birthdays: boolean; news: boolean; language: string }>(() => {
     const defaults = { email: true, portal: true, birthdays: true, news: false, language: 'English' }
     try { return { ...defaults, ...JSON.parse(localStorage.getItem('icit-prefs') ?? '{}') } } catch { return defaults }
@@ -209,7 +210,7 @@ export function MeSettings() {
           <Toggle label="Weekly news digest by e-mail" checked={prefs.news} onChange={ev => set('news', ev.target.checked)} />
         </div>
       </Card>
-      <ThemeCard />
+      {mobile && <ThemeCard />}
       <Card title="Language" pad>
         <SelectField label="Portal language" value={prefs.language} onChange={ev => set('language', ev.target.value)} options={['English', 'Deutsch', 'Українська', 'Čeština']} help="Translations are planned for the next iteration." />
       </Card>

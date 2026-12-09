@@ -36,7 +36,7 @@ export function SearchPage() {
 export function AdminMe() {
   const { user } = useSession()
   const nav = useNavigate()
-  const links: [string, string, string][] = [['person', 'My profile', '/me/profile'], ['home', 'Switch to My space', '/me'], ['article', 'News & posts', '/admin/news'], ['archive', 'Archive', '/admin/employees/archive'], ['tune', 'Settings', '/admin/settings'], ['notifications', 'Notification settings', '/me/settings']]
+  const links: [string, string, string][] = [['person', 'My profile', '/me/profile'], ['home', 'Switch to My space', '/me'], ['article', 'News & posts', '/admin/news'], ['archive', 'Archive', '/admin/employees/archive'], ['tune', 'Settings', '/admin/settings'], ['palette', 'Notifications & theme', '/me/settings']]
   return (
     <div className="page">
       <section className="card row" style={{ padding: 16 }}><Avatar text={initials(user)} size={48} /><div className="col" style={{ gap: 2 }}><b className="t-h3">{fullName(user)}</b><span className="t-small c-secondary">HR · Admin · {user.email}</span></div></section>

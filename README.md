@@ -108,7 +108,7 @@ Business rules that must also live on the backend are in `src/lib/selectors.ts` 
 
 - Tokens in `src/styles/tokens.css` use the Figma variable names (`--color-bg-brand`, `--space-16`, …). Text styles are classes: `.t-display`, `.t-h1…h3`, `.t-body`, `.t-small`, `.t-caption`, `.t-label` (mono uppercase), `.t-number`.
 - Fonts are Geologica and IBM Plex Mono (Google Fonts). Icons are Material Icons (filled) via the icon font. The absence icons are: vacation `flight`, sick leave `medical_services`, home office `home`, unpaid `event_busy`.
-- Dark theme: `:root[data-theme='dark']` in `tokens.css` overrides the same color tokens, so components need no changes; use tokens, not hex values. The user picks Light / Dark / System in Settings → Appearance (`src/lib/theme.ts`, stored in localStorage `icit-theme`; an inline script in `index.html` applies it before first paint). The Figma file has light only.
+- Dark theme: `:root[data-theme='dark']` in `tokens.css` overrides the same color tokens, so components need no changes; use tokens, not hex values. Desktop: sun/moon toggle in the header. Mobile: Light / Dark / System in Settings → Appearance (`src/lib/theme.ts`, stored in localStorage `icit-theme`; an inline script in `index.html` applies it before first paint). The Figma file has light only.
 - Every component in `components/ui` corresponds to a component on the Figma page *Components* and has the same states (field: default / focus / missing / error / disabled; badge tones; button variants).
 
 ## Not in this iteration

@@ -11,6 +11,7 @@ import { Menu, Popover, Segment } from '../ui/navigation'
 import { Dialog, Toasts } from '../ui/overlays'
 import { Logo, LogoMark } from './Logo'
 import { NewLeaveDialog } from '../../features/shared/dialogs'
+import { useTheme } from '../../lib/theme'
 
 interface NavDef { to: string; label: string; icon: string; count?: number; end?: boolean }
 
@@ -169,6 +170,12 @@ export function NotificationList({ limit, compact, onPick }: { limit?: number; c
   )
 }
 
+/** Desktop light/dark switch in the header (mobile: Settings → Appearance). */
+function ThemeToggle() {
+  const { dark, toggle } = useTheme()
+  return <IconButton icon={dark ? 'light_mode' : 'dark_mode'} label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggle} />
+}
+
 function Bell() {
   const { state, actions } = usePortal()
   const { inbox, base } = useSession()
@@ -211,7 +218,7 @@ function QuickAdd() {
 }
 
 function Topbar() {
-  return <header className="topbar"><GlobalSearch /><span className="grow" /><QuickAdd /><Bell /></header>
+  return <header className="topbar"><GlobalSearch /><span className="grow" /><QuickAdd /><ThemeToggle /><Bell /></header>
 }
 
 const TITLES: [RegExp, string][] = [
