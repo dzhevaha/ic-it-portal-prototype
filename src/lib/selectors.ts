@@ -51,7 +51,7 @@ export const countDays = (requests: LeaveRequest[], employeeId: string, type: Le
 export const absenceOn = (requests: LeaveRequest[], employeeId: string, date: string) =>
   requests.find(r => r.employeeId === employeeId && r.status === 'approved' && r.from <= date && r.to >= date)
 
-export const leaveIcon = (t: LeaveRequest['type']) => (t === 'Home office' ? 'home' : t === 'Sick leave' ? 'medical_services' : t === 'Unpaid leave' ? 'event_busy' : 'flight')
+export const leaveIcon = (t: LeaveRequest['type']) => (t === 'Sick leave' ? 'medical_services' : t === 'Unpaid leave' ? 'event_busy' : 'flight')
 export const statusTone = (s: string) =>
   ({ pending: 'warning', approved: 'success', declined: 'danger', cancelled: 'neutral', review: 'warning', rejected: 'danger', missing: 'accent' } as Record<string, string>)[s] ?? 'neutral'
 export const statusLabel = (s: string) =>

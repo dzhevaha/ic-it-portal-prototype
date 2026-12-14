@@ -15,7 +15,7 @@ import { LeaveRow, PageHeader } from '../shared/parts'
 import { useIsMobile } from '../../lib/session'
 
 type Tab = 'calendar' | 'requests' | 'balances'
-export const LEAVE_COLORS: Record<LeaveRequest['type'], string> = { 'Paid vacation': 'brand', 'Sick leave': 'danger', 'Home office': 'success', 'Unpaid leave': 'neutral' }
+export const LEAVE_COLORS: Record<LeaveRequest['type'], string> = { 'Paid vacation': 'brand', 'Sick leave': 'danger', 'Unpaid leave': 'neutral' }
 
 export function AdminVacation() {
   const { tab = 'calendar' } = useParams()

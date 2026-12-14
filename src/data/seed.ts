@@ -140,11 +140,8 @@ export const leaveRequests: LeaveRequest[] = [
   { id: 'r2', employeeId: 'e15', type: 'Paid vacation', from: '2026-12-22', to: '2026-12-23', days: 2, status: 'pending', createdAt: '2026-11-25T11:00:00', createdBy: 'e15' },
   { id: 'r3', employeeId: 'e1', type: 'Paid vacation', from: '2026-12-22', to: '2026-12-23', days: 2, status: 'pending', note: 'Christmas with family', createdAt: '2026-11-26T16:40:00', createdBy: 'e1' },
   { id: 'r4', employeeId: 'e16', type: 'Paid vacation', from: '2026-12-01', to: '2026-12-05', days: 5, status: 'pending', createdAt: '2026-11-27T08:10:00', createdBy: 'e16' },
-  { id: 'r5', employeeId: 'e11', type: 'Home office', from: '2026-12-01', to: '2026-12-01', days: 1, status: 'pending', createdAt: '2026-11-27T08:30:00', createdBy: 'e11' },
+  { id: 'r5', employeeId: 'e11', type: 'Unpaid leave', from: '2026-12-01', to: '2026-12-01', days: 1, status: 'pending', createdAt: '2026-11-27T08:30:00', createdBy: 'e11' },
   { id: 'r6', employeeId: 'e17', type: 'Sick leave', from: '2026-11-27', to: '2026-11-27', days: 1, status: 'approved', createdAt: '2026-11-27T07:30:00', createdBy: 'e17' },
-  { id: 'r14', employeeId: 'e11', type: 'Home office', from: '2026-11-27', to: '2026-11-27', days: 1, status: 'approved', createdAt: '2026-11-20T07:30:00', createdBy: 'e11' },
-  { id: 'r7', employeeId: 'e1', type: 'Home office', from: '2026-12-04', to: '2026-12-04', days: 1, status: 'approved', decidedBy: 'e9', createdAt: '2026-11-20T09:00:00', createdBy: 'e1' },
-  { id: 'r8', employeeId: 'e1', type: 'Home office', from: '2026-11-13', to: '2026-11-13', days: 1, status: 'approved', decidedBy: 'e9', createdAt: '2026-11-10T09:00:00', createdBy: 'e1' },
   { id: 'r9', employeeId: 'e1', type: 'Paid vacation', from: '2026-08-11', to: '2026-08-22', days: 10, status: 'approved', decidedBy: 'e9', createdAt: '2026-07-01T09:00:00', createdBy: 'e1' },
   { id: 'r10', employeeId: 'e1', type: 'Paid vacation', from: '2026-07-06', to: '2026-07-08', days: 3, status: 'declined', decisionComment: 'Release week — the whole team is needed.', decidedBy: 'e9', createdAt: '2026-06-20T09:00:00', createdBy: 'e1' },
   { id: 'r11', employeeId: 'e1', type: 'Sick leave', from: '2026-03-02', to: '2026-03-03', days: 2, status: 'approved', note: 'Certificate uploaded', createdAt: '2026-03-02T08:00:00', createdBy: 'e1' },
@@ -184,9 +181,8 @@ export const notifications: Notification[] = [
   { id: 'n1', to: 'hr', text: 'Volodymyr Dzhevaha requested profile changes', meta: 'Profile changes', link: '/admin/employees/e1', read: false, createdAt: '2026-11-27T09:14:00', fromId: 'e1' },
   { id: 'n2', to: 'hr', text: 'Volodymyr Dzhevaha uploaded Diploma', meta: 'Documents', link: '/admin/employees/e1/documents', read: false, createdAt: '2026-11-27T09:20:00', fromId: 'e1' },
   { id: 'n3', to: 'hr', text: 'Iryna Savchuk requests Paid vacation', meta: 'Vacation', link: '/admin/vacation/requests', read: false, createdAt: '2026-11-27T08:10:00', fromId: 'e16' },
-  { id: 'n4', to: 'hr', text: 'Jonas Becker requests Home office', meta: 'Vacation', link: '/admin/vacation/requests', read: false, createdAt: '2026-11-27T08:30:00', fromId: 'e11' },
+  { id: 'n4', to: 'hr', text: 'Jonas Becker requests Unpaid leave', meta: 'Vacation', link: '/admin/vacation/requests', read: false, createdAt: '2026-11-27T08:30:00', fromId: 'e11' },
   { id: 'n5', to: 'hr', text: 'Ihor Melnyk: international passport expires in 41 days', meta: 'Documents', link: '/admin/employees/e14/documents', read: true, createdAt: '2026-11-26T09:00:00', fromId: 'e14' },
-  { id: 'n6', to: 'e1', text: 'Anna Weber approved your home office on Dec 4', meta: 'Vacation', link: '/me/vacation', read: false, createdAt: '2026-11-27T10:58:00', fromId: 'e9' },
   { id: 'n7', to: 'e1', text: 'HR asks you to add your international passport expiry date', meta: 'Profile', link: '/me/profile', read: false, createdAt: '2026-11-27T10:00:00', fromId: 'e8' },
   { id: 'n8', to: 'e1', text: 'Year-end party 2026: save the date', meta: 'News', link: '/me/news/p1', read: true, createdAt: '2026-11-26T08:00:00' },
   { id: 'n9', to: 'e1', text: 'It’s Serhii Sakovskyi’s birthday today 🎉', meta: 'Birthdays', link: '/me', read: true, createdAt: '2026-11-27T07:00:00', fromId: 'e21' },
@@ -205,8 +201,8 @@ export const history: HistoryEvent[] = [
 ]
 
 export const vacationPolicies: VacationPolicy[] = [
-  { officeType: 'Internal', daysPerYear: 30, carryOver: 5, carryOverExpires: 'March 31', approver: 'HR', types: { 'Paid vacation': true, 'Sick leave': true, 'Home office': true, 'Unpaid leave': true, 'Half days': true } },
-  { officeType: 'External', daysPerYear: 24, carryOver: 5, carryOverExpires: 'March 31', approver: 'HR', types: { 'Paid vacation': true, 'Sick leave': true, 'Home office': true, 'Unpaid leave': true, 'Half days': true } },
+  { officeType: 'Internal', daysPerYear: 30, carryOver: 5, carryOverExpires: 'March 31', approver: 'HR', types: { 'Paid vacation': true, 'Sick leave': true, 'Unpaid leave': true, 'Half days': true } },
+  { officeType: 'External', daysPerYear: 24, carryOver: 5, carryOverExpires: 'March 31', approver: 'HR', types: { 'Paid vacation': true, 'Sick leave': true, 'Unpaid leave': true, 'Half days': true } },
 ]
 
 export const integrations: Integration[] = [

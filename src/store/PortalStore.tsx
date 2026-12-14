@@ -28,7 +28,7 @@ export interface PortalState {
   integrations: Integration[]
 }
 
-const STORAGE_KEY = 'icit-portal-demo-v3'
+const STORAGE_KEY = 'icit-portal-demo-v4'
 const initialState = (): PortalState => structuredClone({
   employees: seed.employees, documents: seed.documents, leaveRequests: seed.leaveRequests, profileChanges: seed.profileChanges,
   posts: seed.posts, notifications: seed.notifications, history: seed.history, departments: seed.departments,

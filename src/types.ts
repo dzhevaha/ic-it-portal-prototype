@@ -73,7 +73,7 @@ export interface EmployeeDocument {
   category: 'required' | 'other'
 }
 
-export type LeaveType = 'Paid vacation' | 'Sick leave' | 'Home office' | 'Unpaid leave'
+export type LeaveType = 'Paid vacation' | 'Sick leave' | 'Unpaid leave'
 export type LeaveStatus = 'pending' | 'approved' | 'declined' | 'cancelled'
 
 export interface LeaveRequest {

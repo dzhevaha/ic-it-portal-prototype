@@ -272,7 +272,7 @@ function VacationTab({ e }: { e: Employee }) {
         <Stat label={`Paid vacation ${today().slice(0, 4)}`} value={b.left} sub={`of ${b.entitlement} left · ${b.planned} pending`} icon="flight" />
         <Stat label="Used" value={b.used} sub="paid vacation days" icon="event_available" />
         <Stat label="Sick leave" value={countDays(state.leaveRequests, e.id, 'Sick leave')} sub={`days in ${today().slice(0, 4)}`} icon="medical_services" />
-        <Stat label="Home office" value={countDays(state.leaveRequests, e.id, 'Home office')} sub={`days in ${today().slice(0, 4)}`} icon="home" />
+        <Stat label="Unpaid leave" value={countDays(state.leaveRequests, e.id, 'Unpaid leave')} sub={`days in ${today().slice(0, 4)}`} icon="event_busy" />
       </div>
       <section className="card">
         <div className="card-head"><h3 className="t-h3">Requests {today().slice(0, 4)}</h3>{e.status === 'active' && <Button size="s" icon="add" onClick={() => setAdd(true)}>Add absence</Button>}</div>

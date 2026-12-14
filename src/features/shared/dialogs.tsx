@@ -9,7 +9,7 @@ import { Checkbox, Radio, SelectField, TextArea, TextField, Toggle } from '../..
 import { Segment } from '../../components/ui/navigation'
 import { Dialog, Drawer } from '../../components/ui/overlays'
 
-const LEAVE_TYPES: LeaveType[] = ['Paid vacation', 'Sick leave', 'Home office', 'Unpaid leave']
+const LEAVE_TYPES: LeaveType[] = ['Paid vacation', 'Sick leave', 'Unpaid leave']
 
 /** New absence: an employee request (pending) or an HR entry (approved immediately). */
 export function NewLeaveDialog({ employeeId, byHr, onClose, initial }: { employeeId?: string; byHr?: boolean; onClose: () => void; initial?: { from?: string; to?: string; type?: LeaveType } }) {

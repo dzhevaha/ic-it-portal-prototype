@@ -40,7 +40,7 @@ export function MeVacation() {
         <Stat label="Days left" value={b.left} sub={`of ${b.entitlement} in ${today().slice(0, 4)}`} icon="flight" />
         <Stat label="Pending" value={b.planned} sub="waiting for approval" icon="hourglass_top" />
         <Stat label="Used" value={b.used} sub="paid vacation days" icon="event_available" />
-        <Stat label="Home office" value={countDays(state.leaveRequests, ME, 'Home office')} sub={`days in ${today().slice(0, 4)}`} icon="home" />
+        <Stat label="Sick leave" value={countDays(state.leaveRequests, ME, 'Sick leave')} sub={`days in ${today().slice(0, 4)}`} icon="medical_services" />
       </div>
       {declined.map(r => <CommentCard key={r.id} title={`${r.type} ${range(r.from, r.to, false)} was declined`} meta={`${r.days} working day${r.days === 1 ? '' : 's'} · decided ${r.decidedAt ? ago(r.decidedAt) : ''}`} comment={r.decisionComment ?? 'No comment'} authorId={r.decidedBy}
         actions={<><Button size="s" variant="primary" icon="edit_calendar" onClick={() => setLeave(true)}>Request other dates</Button><Button size="s" variant="ghost" onClick={() => setParams({ r: r.id })}>Details</Button></>} />)}
