@@ -4,21 +4,31 @@
  *   /me/*     → "My space" (Volodymyr Dzhevaha, employee)
  * In production this comes from the SSO session; the "My space / HR admin" switch is shown only to users with an HR/admin role.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
-import { CURRENT_EMPLOYEE_ID, CURRENT_HR_ID } from '../data/seed'
+import { APPROVER_ID, CURRENT_EMPLOYEE_ID, CURRENT_HR_ID } from '../data/seed'
 import { usePortal } from '../store/PortalStore'
 
 export type Mode = 'admin' | 'me'
+
+/** Prototype only: who is signed in to the admin side — Nataliia (HR) or Illya Tkachuk (the only approver). */
+const AS_KEY = 'icit-admin-as'
+const listeners = new Set<() => void>()
+export function setAdminUser(id: string) { localStorage.setItem(AS_KEY, id); listeners.forEach(l => l()) }
+const getAdminUser = () => localStorage.getItem(AS_KEY) === APPROVER_ID ? APPROVER_ID : CURRENT_HR_ID
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
 
 export function useSession() {
   const { pathname } = useLocation()
   const { state } = usePortal()
   const mode: Mode = pathname.startsWith('/admin') ? 'admin' : 'me'
-  const userId = mode === 'admin' ? CURRENT_HR_ID : CURRENT_EMPLOYEE_ID
+  const adminId = useSyncExternalStore(subscribe, getAdminUser)
+  const userId = mode === 'admin' ? adminId : CURRENT_EMPLOYEE_ID
   const user = state.employees.find(e => e.id === userId)!
   const inbox = mode === 'admin' ? 'hr' : userId
-  return { mode, userId, user, inbox, base: mode === 'admin' ? '/admin' : '/me' }
+  /** Vacation requests and profile changes are approved by Illya Tkachuk only. */
+  const canApprove = mode === 'admin' && userId === APPROVER_ID
+  return { mode, userId, user, inbox, canApprove, base: mode === 'admin' ? '/admin' : '/me' }
 }
 
 const query = '(max-width: 767px)'

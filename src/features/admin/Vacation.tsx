@@ -10,6 +10,7 @@ import { Avatar, Badge, Button, Empty, Icon, IconButton } from '../../components
 import { SearchInput } from '../../components/ui/forms'
 import { FilterChip, Segment, Tabs } from '../../components/ui/navigation'
 import { Dialog } from '../../components/ui/overlays'
+import { useSession } from '../../lib/session'
 import { NewLeaveDialog, ReviewLeaveDrawer } from '../shared/dialogs'
 import { LeaveRow, PageHeader } from '../shared/parts'
 import { useIsMobile } from '../../lib/session'
@@ -137,6 +138,7 @@ function MobileCalendar({ people, bar, onReview }: { people: string[]; bar: Reac
 /* ------------------------------ Requests ------------------------------ */
 function Requests() {
   const { state, actions } = usePortal()
+  const { canApprove } = useSession()
   const [status, setStatus] = useState<LeaveStatus | 'all'>('pending')
   const [review, setReview] = useState<string | null>(null)
   const { people, bar } = usePeopleFilter()
@@ -151,7 +153,7 @@ function Requests() {
       </div>
       <section className="card">
         {list.map(r => <LeaveRow key={r.id} r={r} who onClick={() => setReview(r.id)}
-          actions={r.status === 'pending' ? <span className="row" onClick={ev => ev.stopPropagation()}><Button size="s" onClick={() => setReview(r.id)}>Decline</Button><Button size="s" variant="primary" icon="check" onClick={() => actions.decideLeave(r.id, 'approved')}>Approve</Button></span> : undefined} />)}
+          actions={r.status === 'pending' && canApprove ? <span className="row" onClick={ev => ev.stopPropagation()}><Button size="s" onClick={() => setReview(r.id)}>Decline</Button><Button size="s" variant="primary" icon="check" onClick={() => actions.decideLeave(r.id, 'approved')}>Approve</Button></span> : r.status === 'pending' ? <span className="t-caption c-secondary" style={{ whiteSpace: 'nowrap' }}>Waiting for Illya Tkachuk</span> : undefined} />)}
         {!list.length && <Empty icon="task_alt" title={status === 'pending' ? 'No pending requests' : 'Nothing here'} text={status === 'pending' ? 'New requests from employees appear here.' : undefined} />}
       </section>
       {review && <ReviewLeaveDrawer requestId={review} onClose={() => setReview(null)} />}

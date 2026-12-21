@@ -3,7 +3,8 @@ import { PixelDrift } from './PixelDrift'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
-import { useCounters, useIsMobile, useSession } from '../../lib/session'
+import { setAdminUser, useCounters, useIsMobile, useSession } from '../../lib/session'
+import { APPROVER_ID, CURRENT_HR_ID } from '../../data/seed'
 import { completeness, fullName, initials } from '../../lib/selectors'
 import { ago } from '../../lib/date'
 import { Avatar, Count, Icon, IconButton } from '../ui/basics'
@@ -50,7 +51,7 @@ export function ModeSwitch() {
 }
 
 function UserCard() {
-  const { mode, user } = useSession()
+  const { mode, user, canApprove } = useSession()
   const { state } = usePortal()
   const nav = useNavigate()
   const pct = mode === 'me' ? completeness(user, state.documents, state.documentRules[user.officeType]).percent : undefined
@@ -60,13 +61,13 @@ function UserCard() {
         <Avatar text={initials(user)} progress={pct} />
         <span className="grow col" style={{ gap: 0 }}>
           <span className="t-small-m truncate">{fullName(user)}</span>
-          <span className={`t-caption ${mode === 'me' ? 'c-accent' : 'c-secondary'}`}>{mode === 'me' ? `Profile · ${pct}%` : 'HR · Admin'}</span>
+          <span className={`t-caption ${mode === 'me' ? 'c-accent' : 'c-secondary'}`}>{mode === 'me' ? `Profile · ${pct}%` : canApprove ? 'Approver · Admin' : 'HR · Admin'}</span>
         </span>
         <Icon name="expand_less" />
       </button>
     )}>
       {close => <Menu title={user.email} onClose={close} items={mode === 'admin'
-        ? [{ label: 'My profile', icon: 'person', onClick: () => nav('/me/profile') }, { label: 'Switch to My space', icon: 'home', onClick: () => nav('/me') }, { label: 'Notification settings', icon: 'notifications', onClick: () => nav('/admin/me/settings') }, '-', { label: 'Sign out', icon: 'logout', danger: true, onClick: () => alert('Signed out (demo)') }]
+        ? [{ label: 'My profile', icon: 'person', onClick: () => nav('/me/profile') }, { label: 'Switch to My space', icon: 'home', onClick: () => nav('/me') }, { label: 'Notification settings', icon: 'notifications', onClick: () => nav('/admin/me/settings') }, '-', canApprove ? { label: 'Demo: sign in as Nataliia (HR)', icon: 'swap_horiz', onClick: () => setAdminUser(CURRENT_HR_ID) } : { label: 'Demo: sign in as Illya (approver)', icon: 'swap_horiz', onClick: () => setAdminUser(APPROVER_ID) }, '-', { label: 'Sign out', icon: 'logout', danger: true, onClick: () => alert('Signed out (demo)') }]
         : [{ label: 'My profile', icon: 'person', onClick: () => nav('/me/profile') }, { label: 'Settings', icon: 'tune', onClick: () => nav('/me/settings') }, '-', { label: 'Sign out', icon: 'logout', danger: true, onClick: () => alert('Signed out (demo)') }]} />}
     </Popover>
   )

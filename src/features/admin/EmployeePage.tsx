@@ -10,7 +10,7 @@ import { Checkbox, Radio, SelectField, TextField } from '../../components/ui/for
 import { MoreMenu, Tabs } from '../../components/ui/navigation'
 import { ArchiveDialog, ConfirmDialog, NewLeaveDialog, RejectChangesDialog, RejectDocumentDialog, ReminderDialog, RequestDocumentDialog, ReviewLeaveDrawer, UploadDialog } from '../shared/dialogs'
 import { DocumentRow, LeaveRow, VacationStats } from '../shared/parts'
-import { useIsMobile } from '../../lib/session'
+import { useIsMobile, useSession } from '../../lib/session'
 import { AssetDialog, AssetTable } from '../shared/assets'
 
 type Tab = 'profile' | 'documents' | 'vacation' | 'assets' | 'history'
@@ -128,6 +128,7 @@ function MissingBanner({ e, fields, docs }: { e: Employee; fields: string[]; doc
 /* ------------------------------ Profile ------------------------------ */
 function ChangeRequestCard({ e }: { e: Employee }) {
   const { state, actions } = usePortal()
+  const { canApprove } = useSession()
   const [reject, setReject] = useState<string[] | null>(null)
   const pending = state.profileChanges.filter(c => c.employeeId === e.id && c.status === 'pending')
   if (!pending.length) return null
@@ -136,8 +137,10 @@ function ChangeRequestCard({ e }: { e: Employee }) {
       <div className="row wrap">
         <span className="file-tile brand"><Icon name="edit" /></span>
         <div className="grow col gap-4" style={{ minWidth: 200 }}><b className="t-h3">{e.firstName} requested {pending.length} change{pending.length > 1 ? 's' : ''} to the profile</b><span className="t-small c-secondary">Submitted {ago(pending[0].createdAt)} from My profile · not visible in the profile until approved</span></div>
-        <Button size="s" onClick={() => setReject(pending.map(c => c.id))}>Reject</Button>
-        <Button size="s" variant="primary" icon="check" onClick={() => actions.decideProfileChanges(pending.map(c => c.id), 'approved')}>Approve all</Button>
+        {canApprove ? <>
+          <Button size="s" onClick={() => setReject(pending.map(c => c.id))}>Reject</Button>
+          <Button size="s" variant="primary" icon="check" onClick={() => actions.decideProfileChanges(pending.map(c => c.id), 'approved')}>Approve all</Button>
+        </> : <Badge tone="warning" dot>Waiting for Illya Tkachuk</Badge>}
       </div>
       <div className="card" style={{ background: 'var(--color-bg-subtle)' }}>
         {pending.map(c => (
@@ -145,8 +148,8 @@ function ChangeRequestCard({ e }: { e: Employee }) {
             <span className="t-small c-secondary" style={{ width: 150 }}>{c.label}</span>
             <span className="t-small c-tertiary" style={{ textDecoration: 'line-through' }}>{c.oldValue || '—'}</span><Icon name="arrow_forward" size={16} />
             <b className="t-small-m grow">{c.newValue}</b>
-            <IconButton icon="close" label="Reject this change" onClick={() => setReject([c.id])} />
-            <IconButton icon="check" label="Approve this change" onClick={() => actions.decideProfileChanges([c.id], 'approved')} />
+            {canApprove && <IconButton icon="close" label="Reject this change" onClick={() => setReject([c.id])} />}
+            {canApprove && <IconButton icon="check" label="Approve this change" onClick={() => actions.decideProfileChanges([c.id], 'approved')} />}
           </div>
         ))}
       </div>
@@ -263,6 +266,7 @@ function DocumentsTab({ e }: { e: Employee }) {
 /* ------------------------------ Vacation ------------------------------ */
 function VacationTab({ e }: { e: Employee }) {
   const { state, actions } = usePortal()
+  const { canApprove } = useSession()
   const [add, setAdd] = useState(false)
   const [review, setReview] = useState<string | null>(null)
   const [del, setDel] = useState<string | null>(null)
@@ -273,7 +277,7 @@ function VacationTab({ e }: { e: Employee }) {
       <section className="card">
         <div className="card-head"><h3 className="t-h3">Requests {today().slice(0, 4)}</h3>{e.status === 'active' && <Button size="s" icon="add" onClick={() => setAdd(true)}>Add absence</Button>}</div>
         {list.map(r => <LeaveRow key={r.id} r={r} onClick={() => setReview(r.id)} menu={[
-          ...(r.status === 'pending' ? [{ label: 'Approve', icon: 'check', onClick: () => actions.decideLeave(r.id, 'approved') }, { label: 'Decline', icon: 'close', onClick: () => setReview(r.id) }] : [{ label: 'View details', icon: 'visibility', onClick: () => setReview(r.id) }]),
+          ...(r.status === 'pending' && canApprove ? [{ label: 'Approve', icon: 'check', onClick: () => actions.decideLeave(r.id, 'approved') }, { label: 'Decline', icon: 'close', onClick: () => setReview(r.id) }] : [{ label: 'View details', icon: 'visibility', onClick: () => setReview(r.id) }]),
           '-', { label: 'Delete request', icon: 'delete', danger: true, onClick: () => setDel(r.id) }]} />)}
         {!list.length && <Empty icon="flight" title="No requests yet" />}
       </section>

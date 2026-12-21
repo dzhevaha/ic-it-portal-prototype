@@ -1,6 +1,7 @@
 /** Dialogs shared by HR and employee flows. Each one calls exactly one store action on submit. */
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePortal } from '../../store/PortalStore'
+import { useSession } from '../../lib/session'
 import type { DocumentType, EmployeeDocument, LeaveType, ProfileChange } from '../../types'
 import { balance, completeness, fullName, initials } from '../../lib/selectors'
 import { addDays, dmy, range, today, workingDays } from '../../lib/date'
@@ -52,6 +53,7 @@ export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; o
   const { state, actions } = usePortal()
   const r = state.leaveRequests.find(x => x.id === requestId)!
   const e = state.employees.find(x => x.id === r.employeeId)!
+  const { canApprove } = useSession()
   const [decision, setDecision] = useState<'approve' | 'decline'>('approve')
   const [reason, setReason] = useState('')
   const bal = balance(e, state.leaveRequests, state.vacationPolicies.find(p => p.officeType === e.officeType))
@@ -59,11 +61,12 @@ export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; o
     ...(r.type === 'Paid vacation' ? [['Balance after', `${r.status === 'pending' ? bal.left - r.days : bal.left} of ${bal.entitlement} days`] as [string, string]] : []), ['Requested', dmy(r.createdAt.slice(0, 10))], ...(r.note ? [['Note', r.note] as [string, string]] : [])]
   const submit = () => { actions.decideLeave(r.id, decision === 'approve' ? 'approved' : 'declined', decision === 'decline' ? reason : undefined); onClose() }
   return (
-    <Drawer title="Vacation request" onClose={onClose} footer={<><Button onClick={onClose}>Cancel</Button>
-      {decision === 'approve' ? <Button variant="primary" icon="check" onClick={submit}>Approve</Button> : <Button variant="danger" icon="close" disabled={!reason.trim()} onClick={submit}>Decline request</Button>}</>}>
+    <Drawer title="Vacation request" onClose={onClose} footer={<><Button onClick={onClose}>{canApprove && r.status === 'pending' ? 'Cancel' : 'Close'}</Button>
+      {!canApprove || r.status !== 'pending' ? null : decision === 'approve' ? <Button variant="primary" icon="check" onClick={submit}>Approve</Button> : <Button variant="danger" icon="close" disabled={!reason.trim()} onClick={submit}>Decline request</Button>}</>}>
       <div className="row"><Avatar text={initials(e)} /><div className="col gap-4"><b className="t-small-m">{fullName(e)}</b><span className="t-caption c-secondary">{e.position} · {e.officeType}</span></div></div>
       <div className="card">{rows.map(([k, v]) => <div key={k} className="list-row"><span className="t-small c-secondary" style={{ width: 140 }}>{k}</span><b className="t-small-m">{v}</b></div>)}</div>
-      {r.status === 'pending' ? <>
+      {r.status === 'pending' && !canApprove ? <Alert tone="info" icon="hourglass_top" title="Waiting for Illya Tkachuk">Only Illya Tkachuk approves vacation requests and profile changes.</Alert>
+      : r.status === 'pending' ? <>
         <div className="col"><span className="t-small-m">Decision</span>
           <Segment block items={[{ value: 'approve', label: 'Approve' }, { value: 'decline', label: 'Decline' }]} value={decision} onChange={setDecision} /></div>
         {decision === 'decline' && <TextArea label="Reason for declining *" value={reason} onChange={ev => setReason(ev.target.value)} autoFocus placeholder="Explain why and suggest other dates" help={`Required. ${e.firstName} sees this comment in the request and notifications.`} />}
