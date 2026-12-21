@@ -45,8 +45,8 @@ export function MeDashboard() {
         </div>
         <div className="stack">
           <Card title={<span className="row"><Icon name="flight" />My vacation</span>} action={<button className="link-btn" onClick={() => nav('/me/vacation')}>Open</button>} pad>
-            <div className="row" style={{ alignItems: 'baseline', gap: 6 }}><span className="t-number">{b.left}</span><span className="t-small c-secondary">of {b.entitlement} days left{b.planned ? ` · ${b.planned} pending` : ''}</span></div>
-            <div className="bar" style={{ margin: '10px 0' }}><span style={{ width: `${((b.used + b.planned) / b.entitlement) * 100}%` }} /></div>
+            <div className="row" style={{ alignItems: 'baseline', gap: 6 }}><span className="t-number">{b.left}</span><span className="t-small c-secondary">days left of {b.entitlement}</span></div>
+            <div className="bar" style={{ margin: '10px 0' }}><span style={{ width: `${(b.used / b.entitlement) * 100}%` }} /></div>
             {next && <div className="row t-small" style={{ marginBottom: 12 }}><Icon name={leaveIcon(next.type)} size={18} color="var(--color-icon-brand)" /><span className="grow">{next.type} · {range(next.from, next.to, false)}</span><Badge tone={next.status === 'approved' ? 'success' : 'warning'} dot>{next.status === 'approved' ? 'Approved' : 'Pending'}</Badge></div>}
             <Button block variant="primary" icon="add" onClick={() => setLeave(true)}>Request vacation</Button>
           </Card>

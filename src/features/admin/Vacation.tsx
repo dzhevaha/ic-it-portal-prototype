@@ -172,19 +172,19 @@ function Balances() {
       <section className="card">
         {mobile ? rows.map(({ e, b }) => (
           <div key={e.id} className="list-row clickable" onClick={() => nav(`/admin/employees/${e.id}/vacation`)}>
-            <Avatar text={initials(e)} /><div className="grow col" style={{ gap: 0 }}><span className="t-small-m">{fullName(e)}</span><span className="t-caption c-secondary">{b.used} used · {b.planned} pending</span></div>
+            <Avatar text={initials(e)} /><div className="grow col" style={{ gap: 0 }}><span className="t-small-m">{fullName(e)}</span><span className="t-caption c-secondary">{b.used} used</span></div>
             <b className="t-body-m">{b.left}</b><span className="t-caption c-tertiary">/ {b.entitlement}</span>
           </div>
         )) : (
           <table className="table">
-            <thead><tr><th>Employee</th><th>Office type</th><th className="num">Entitlement</th><th className="num">Used</th><th className="num">Pending</th><th className="num">Left</th><th style={{ width: 160 }} /></tr></thead>
+            <thead><tr><th>Employee</th><th>Office type</th><th className="num">Entitlement</th><th className="num">Used</th><th className="num">Left</th><th style={{ width: 160 }} /></tr></thead>
             <tbody>{rows.map(({ e, b }) => (
               <tr key={e.id} className="clickable" onClick={() => nav(`/admin/employees/${e.id}/vacation`)}>
                 <td><span className="row"><Avatar text={initials(e)} size={28} /><span className="t-small-m">{fullName(e)}</span></span></td>
                 <td><Badge tone="brand">{e.officeType}</Badge></td>
-                <td className="num t-mono">{b.entitlement}</td><td className="num t-mono">{b.used}</td><td className="num t-mono">{b.planned}</td>
+                <td className="num t-mono">{b.entitlement}</td><td className="num t-mono">{b.used}</td>
                 <td className="num"><b className={b.left < 5 ? 'c-accent' : ''}>{b.left}</b></td>
-                <td><div className="bar"><span style={{ width: `${Math.min(100, ((b.used + b.planned) / b.entitlement) * 100)}%` }} /></div></td>
+                <td><div className="bar"><span style={{ width: `${Math.min(100, (b.used / b.entitlement) * 100)}%` }} /></div></td>
               </tr>))}</tbody>
           </table>
         )}

@@ -35,13 +35,14 @@ export function completeness(e: Employee, docs: EmployeeDocument[], rules: Rule[
   return { fields, docs: mdocs, missing, percent: Math.max(0, Math.round((1 - missing / required) * 100)) }
 }
 
+/** Paid vacation this year. `left` counts approved days only (pending requests are not deducted until approved). */
 export function balance(e: Employee, requests: LeaveRequest[], policy?: VacationPolicy) {
   const year = today().slice(0, 4)
   const mine = requests.filter(r => r.employeeId === e.id && r.type === 'Paid vacation' && r.from.startsWith(year))
   const used = mine.filter(r => r.status === 'approved').reduce((a, r) => a + r.days, 0)
   const planned = mine.filter(r => r.status === 'pending').reduce((a, r) => a + r.days, 0)
   const entitlement = policy?.daysPerYear ?? 30
-  return { entitlement, carried: 0, used, planned, left: entitlement - used - planned }
+  return { entitlement, carried: 0, used, planned, left: entitlement - used }
 }
 
 export const countDays = (requests: LeaveRequest[], employeeId: string, type: LeaveRequest['type']) =>

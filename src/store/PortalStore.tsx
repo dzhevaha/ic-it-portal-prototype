@@ -207,7 +207,6 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
     },
     deleteDepartment(id: string) { set(s => ({ ...s, departments: s.departments.filter(x => x.id !== id) })); withUndo('Department deleted') },
     setRoles(employeeId: string, roles: Role[]) { set(s => ({ ...s, employees: s.employees.map(e => e.id === employeeId ? { ...e, roles } : e) })); toast('Role updated') },
-    savePolicy(p: VacationPolicy) { set(s => ({ ...s, vacationPolicies: s.vacationPolicies.map(x => x.officeType === p.officeType ? p : x) })); toast('Policy saved') },
     setIntegration(id: string, connected: boolean) { set(s => ({ ...s, integrations: s.integrations.map(i => i.id === id ? { ...i, connected, actionLabel: connected ? 'Manage' : 'Connect' } : i) })); toast(connected ? 'Connected' : 'Disconnected') },
     resetDemo() { set(() => initialState()); toast('Demo data restored') },
   }

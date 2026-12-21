@@ -56,7 +56,7 @@ export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; o
   const [reason, setReason] = useState('')
   const bal = balance(e, state.leaveRequests, state.vacationPolicies.find(p => p.officeType === e.officeType))
   const rows: [string, string][] = [['Type', r.type], ['Dates', range(r.from, r.to)], ['Duration', `${r.days} working day${r.days === 1 ? '' : 's'}`],
-    ...(r.type === 'Paid vacation' ? [['Balance after', `${bal.left} of ${bal.entitlement} days`] as [string, string]] : []), ['Requested', dmy(r.createdAt.slice(0, 10))], ...(r.note ? [['Note', r.note] as [string, string]] : [])]
+    ...(r.type === 'Paid vacation' ? [['Balance after', `${r.status === 'pending' ? bal.left - r.days : bal.left} of ${bal.entitlement} days`] as [string, string]] : []), ['Requested', dmy(r.createdAt.slice(0, 10))], ...(r.note ? [['Note', r.note] as [string, string]] : [])]
   const submit = () => { actions.decideLeave(r.id, decision === 'approve' ? 'approved' : 'declined', decision === 'decline' ? reason : undefined); onClose() }
   return (
     <Drawer title="Vacation request" onClose={onClose} footer={<><Button onClick={onClose}>Cancel</Button>
@@ -193,6 +193,7 @@ export function ArchiveDialog({ employeeId, onClose, onDone }: { employeeId: str
   const [date, setDate] = useState('2026-12-31')
   const [reason, setReason] = useState('Resignation')
   const [revoke, setRevoke] = useState(true)
+  const assets = state.assets.filter(x => x.assignedTo === employeeId)
   return (
     <Dialog title={`Archive ${fullName(e)}?`} subtitle="The profile moves to Archive and becomes read-only. Documents are kept for the legal retention period. You can restore it later." onClose={onClose}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="danger" icon="archive" onClick={() => { actions.archiveEmployee(employeeId, { date, reason }); onClose(); onDone?.() }}>Archive employee</Button></>}>
@@ -201,6 +202,7 @@ export function ArchiveDialog({ employeeId, onClose, onDone }: { employeeId: str
         <SelectField label="Reason" value={reason} onChange={ev => setReason(ev.target.value)} options={['Resignation', 'End of contract', 'Dismissal', 'Retirement', 'Other']} />
       </div>
       <TextArea label="Note for HR (optional)" placeholder="e.g. Hand-over done with Anna Weber" />
+      {assets.length > 0 && <Alert tone="accent" icon="devices" title={`${e.firstName} has ${assets.length} IT asset${assets.length > 1 ? 's' : ''}`}>{assets.map(a => a.model).join(', ')}. Collect them before the last working day — they stay assigned until you change it in IT Assets.</Alert>}
       <Toggle label="Revoke portal access on the last working day" checked={revoke} onChange={ev => setRevoke(ev.target.checked)} />
     </Dialog>
   )
