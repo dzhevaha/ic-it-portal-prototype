@@ -3,8 +3,9 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
 import type { EmployeeDocument, LeaveRequest, Post } from '../../types'
-import { fullName, initials, leaveIcon, statusLabel, statusTone } from '../../lib/selectors'
-import { ago, dmy, range } from '../../lib/date'
+import { balance, countDays, fullName, initials, leaveIcon, statusLabel, statusTone } from '../../lib/selectors'
+import { ago, dmy, range, today } from '../../lib/date'
+import { APPROVER_ID } from '../../data/seed'
 import { Avatar, Badge, Button, Icon, IconButton, Photo } from '../../components/ui/basics'
 import { MoreMenu, type MenuItemDef } from '../../components/ui/navigation'
 import { useSession } from '../../lib/session'
@@ -31,6 +32,22 @@ export function Stat({ label, value, sub, icon, warn, onClick }: { label: string
   )
 }
 
+/** Vacation widgets — the same four cards in the employee's Vacation page and on the employee page in admin. */
+export function VacationStats({ employeeId }: { employeeId: string }) {
+  const { state } = usePortal()
+  const e = state.employees.find(x => x.id === employeeId)!
+  const b = balance(e, state.leaveRequests, state.vacationPolicies.find(p => p.officeType === e.officeType))
+  const year = today().slice(0, 4)
+  return (
+    <div className="stats" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+      <Stat label={`Paid vacation ${year}`} value={b.entitlement - b.used} sub={`days left of ${b.entitlement}`} icon="flight" />
+      <Stat label="Used" value={b.used} sub="paid vacation days" icon="event_available" />
+      <Stat label="Sick leave" value={countDays(state.leaveRequests, e.id, 'Sick leave')} sub={`days in ${year}`} icon="medical_services" />
+      <Stat label="Unpaid leave" value={countDays(state.leaveRequests, e.id, 'Unpaid leave')} sub={`days in ${year}`} icon="event_busy" />
+    </div>
+  )
+}
+
 export function PersonRow({ employeeId, meta, trailing, onClick }: { employeeId: string; meta?: ReactNode; trailing?: ReactNode; onClick?: () => void }) {
   const { state } = usePortal()
   const e = state.employees.find(x => x.id === employeeId)
@@ -47,14 +64,16 @@ export function PersonRow({ employeeId, meta, trailing, onClick }: { employeeId:
 export function LeaveRow({ r, who, actions, menu, highlight, onClick }: { r: LeaveRequest; who?: boolean; actions?: ReactNode; menu?: (MenuItemDef | '-')[]; highlight?: boolean; onClick?: () => void }) {
   const { state } = usePortal()
   const e = state.employees.find(x => x.id === r.employeeId)!
-  const approver = state.employees.find(x => x.id === (r.decidedBy ?? e.managerId))
-  const statusText = r.status === 'pending' ? `Waiting for ${approver ? fullName(approver) : 'HR'}` : r.status === 'approved' ? (r.note ?? `Approved${approver ? ' by ' + fullName(approver) : ''}`) : r.status === 'declined' ? `Declined${approver ? ' by ' + fullName(approver) : ''}` : 'Cancelled'
+  const approver = state.employees.find(x => x.id === (r.decidedBy ?? APPROVER_ID))
+  // Service message only — the employee's note is shown under the dates, never in place of the status.
+  const statusText = r.status === 'pending' ? `Waiting for ${fullName(approver)}` : r.status === 'approved' ? `Approved by ${fullName(approver)}` : r.status === 'declined' ? `Declined by ${fullName(approver)}` : 'Cancelled'
   return (
     <div className={`list-row ${onClick ? 'clickable' : ''}`} style={{ background: highlight ? 'var(--color-bg-brand-subtle)' : undefined }} onClick={onClick}>
       <div className="file-tile brand"><Icon name={leaveIcon(r.type)} /></div>
       <div className="grow col" style={{ gap: 2 }}>
         <span className="t-small-m">{who ? `${fullName(e)} · ${r.type}` : r.type}</span>
         <span className="t-caption c-secondary">{range(r.from, r.to)} · {r.days} {r.type === 'Sick leave' ? 'day' : 'working day'}{r.days === 1 ? '' : 's'}{who && r.status === 'pending' ? ` · requested ${ago(r.createdAt)}` : ''}</span>
+        {r.note && <span className="t-caption c-tertiary truncate">“{r.note}”</span>}
       </div>
       {!who && <span className="t-caption c-secondary hide-mobile">{statusText}</span>}
       <Badge tone={statusTone(r.status)} dot>{statusLabel(r.status)}</Badge>
@@ -91,7 +110,7 @@ export function DocumentRow({ d, viewer, onUpload, onReplace, onDelete, onApprov
   )
 }
 
-/** HR comment card used for rejected requests / documents / changes. */
+/** Comment card used for rejected requests / documents / changes. */
 export function CommentCard({ title, meta, comment, authorId, actions, tone = 'danger' }: { title: string; meta?: string; comment: string; authorId?: string; actions?: ReactNode; tone?: 'danger' | 'neutral' }) {
   const { state } = usePortal()
   const a = state.employees.find(e => e.id === authorId)
@@ -99,7 +118,7 @@ export function CommentCard({ title, meta, comment, authorId, actions, tone = 'd
     <div className="card col" style={{ padding: 16, gap: 12, borderColor: tone === 'danger' ? 'var(--color-border-danger)' : undefined }}>
       <div className="row"><b className="t-h3 grow">{title}</b>{tone === 'danger' && <Badge tone="danger" dot>Rejected</Badge>}</div>
       {meta && <span className="t-caption c-secondary">{meta}</span>}
-      <div className="row-top"><Avatar text={a ? initials(a) : 'HR'} /><div className={`bubble ${tone === 'danger' ? 'danger' : ''}`}><span className="t-caption c-secondary">{a ? `${fullName(a)} · HR` : 'HR'}</span><span className="t-small">{comment}</span></div></div>
+      <div className="row-top"><Avatar text={a ? initials(a) : 'HR'} /><div className={`bubble ${tone === 'danger' ? 'danger' : ''}`}><span className="t-caption c-secondary">{a ? fullName(a) : 'HR'}</span><span className="t-small">{comment}</span></div></div>
       {actions && <div className="row wrap">{actions}</div>}
     </div>
   )

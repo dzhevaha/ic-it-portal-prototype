@@ -26,6 +26,7 @@ function useNav(): { main: NavDef[]; tabs: NavDef[] } {
       { to: '/admin/employees', label: 'Employees', icon: 'group' },
       { to: '/admin/vacation', label: 'Vacation', icon: 'flight', count: c.pendingLeave },
       { to: '/admin/news', label: 'News & posts', icon: 'article' },
+      { to: '/admin/assets', label: 'IT Assets', icon: 'devices' },
     ]
     return { main, tabs: [main[0], { ...main[2], label: 'People' }, main[1], main[3], { to: '/admin/me', label: 'Me', icon: 'person' }] }
   }
@@ -224,7 +225,7 @@ function Topbar() {
 const TITLES: [RegExp, string][] = [
   [/^\/admin\/?$/, 'Dashboard'], [/^\/admin\/inbox/, 'Inbox'], [/^\/admin\/employees\/new/, 'Add employee'], [/^\/admin\/employees\/archive/, 'Archive'],
   [/^\/admin\/employees\/.+/, 'Employee'], [/^\/admin\/employees/, 'People'], [/^\/admin\/vacation/, 'Vacation'], [/^\/admin\/news/, 'News & posts'],
-  [/^\/admin\/settings/, 'Settings'], [/^\/admin\/me\/settings/, 'Settings'], [/^\/admin\/me/, 'Me'], [/notifications/, 'Notifications'], [/search/, 'Search'],
+  [/^\/admin\/assets/, 'IT Assets'], [/^\/admin\/settings/, 'Settings'], [/^\/admin\/me\/settings/, 'Settings'], [/^\/admin\/me/, 'Me'], [/notifications/, 'Notifications'], [/search/, 'Search'],
   [/^\/me\/?$/, 'Dashboard'], [/^\/me\/news\/.+/, 'Post'], [/^\/me\/news/, 'News'], [/^\/me\/vacation/, 'Vacation'], [/^\/me\/profile/, 'My profile'],
   [/^\/me\/documents/, 'Documents'], [/^\/me\/settings/, 'Settings'],
 ]

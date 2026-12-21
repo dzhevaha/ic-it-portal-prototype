@@ -35,6 +35,8 @@ export interface Employee {
   passport?: string
   intlPassport?: string
   intlPassportExpiry?: ISODate
+  /** Country that issued the international passport. */
+  intlPassportCountry?: string
   residencePermit?: string
   taxId?: string
   taxClass?: string
@@ -154,6 +156,20 @@ export interface VacationPolicy {
   carryOverExpires: string
   approver: 'HR' | 'Manager'
   types: Record<LeaveType | 'Half days', boolean>
+}
+
+export type AssetType = 'Laptop' | 'PC' | 'Mouse' | 'Keyboard' | 'Monitor' | 'Server' | 'Mobile Phone' | 'Backup Station' | 'Portable Power Station'
+
+/** One piece of company equipment (IT Assets). */
+export interface Asset {
+  id: ID
+  type: AssetType
+  model: string
+  /** Free text, e.g. "1 249 €" — entered as on the invoice. */
+  price: string
+  purchaseDate: ISODate
+  /** Employee who has it; empty = in stock. */
+  assignedTo?: ID
 }
 
 export interface Integration { id: ID; name: string; icon: string; description: string; connected: boolean; actionLabel: string }

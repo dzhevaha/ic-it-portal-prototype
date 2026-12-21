@@ -33,8 +33,7 @@ function useInboxItems() {
   }
   for (const r of state.leaveRequests.filter(x => x.status === 'pending')) {
     const e = state.employees.find(x => x.id === r.employeeId)!
-    const overlap = state.leaveRequests.find(x => x.id !== r.id && x.status !== 'declined' && x.status !== 'cancelled' && x.from <= r.to && x.to >= r.from && state.employees.find(p => p.id === x.employeeId)?.departmentId === e.departmentId)
-    items.push({ key: 'lr' + r.id, group: 'approvals', icon: leaveIcon(r.type), tone: 'brand', title: `${fullName(e)} requests ${r.type}`, meta: `${range(r.from, r.to, false)} · ${r.days} day${r.days === 1 ? '' : 's'}${overlap ? ` · overlaps with ${fullName(state.employees.find(p => p.id === overlap.employeeId))}` : ''}`,
+    items.push({ key: 'lr' + r.id, group: 'approvals', icon: leaveIcon(r.type), tone: 'brand', title: `${fullName(e)} requests ${r.type}`, meta: `${range(r.from, r.to, false)} · ${r.days} day${r.days === 1 ? '' : 's'}`,
       actions: <><Button size="s" onClick={() => setReview(r.id)}>Decline</Button><Button size="s" variant="primary" onClick={() => actions.decideLeave(r.id, 'approved')}>Approve</Button></>, onOpen: () => setReview(r.id) })
   }
   for (const e of state.employees.filter(x => x.status === 'active')) {

@@ -8,7 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as seed from '../data/seed'
 import type {
-  Department, Employee, EmployeeDocument, HistoryEvent, Integration, LeaveRequest, LeaveType, Notification,
+  Asset, Department, Employee, EmployeeDocument, HistoryEvent, Integration, LeaveRequest, LeaveType, Notification,
   OfficeType, Post, ProfileChange, Role, Toast, VacationPolicy,
 } from '../types'
 import { fullName } from '../lib/selectors'
@@ -26,13 +26,14 @@ export interface PortalState {
   documentRules: typeof seed.documentRules
   vacationPolicies: VacationPolicy[]
   integrations: Integration[]
+  assets: Asset[]
 }
 
-const STORAGE_KEY = 'icit-portal-demo-v4'
+const STORAGE_KEY = 'icit-portal-demo-v5'
 const initialState = (): PortalState => structuredClone({
   employees: seed.employees, documents: seed.documents, leaveRequests: seed.leaveRequests, profileChanges: seed.profileChanges,
   posts: seed.posts, notifications: seed.notifications, history: seed.history, departments: seed.departments,
-  documentRules: seed.documentRules, vacationPolicies: seed.vacationPolicies, integrations: seed.integrations,
+  documentRules: seed.documentRules, vacationPolicies: seed.vacationPolicies, integrations: seed.integrations, assets: seed.assets,
 })
 const load = (): PortalState => {
   try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return { ...initialState(), ...JSON.parse(raw) } } catch { /* ignore */ }
@@ -49,6 +50,7 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
     ({ ...s, history: [{ id: uid('h'), employeeId, text, by, at: nowISO(), kind }, ...s.history] })
   const emp = (id: string) => get().employees.find(e => e.id === id)!
   const hrName = () => fullName(emp(seed.CURRENT_HR_ID))
+  const approverName = () => fullName(emp(seed.APPROVER_ID))
   const withUndo = (text: string) => { const snapshot = get(); toast(text, () => set(() => snapshot)) }
 
   return {
@@ -69,8 +71,8 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
     },
     decideLeave(id: string, decision: 'approved' | 'declined', comment?: string) {
       const r = get().leaveRequests.find(x => x.id === id)!; const e = emp(r.employeeId)
-      set(s => notify({ ...s, leaveRequests: s.leaveRequests.map(x => x.id === id ? { ...x, status: decision, decisionComment: comment, decidedBy: seed.CURRENT_HR_ID, decidedAt: nowISO() } : x) },
-        { to: e.id, text: decision === 'approved' ? `Your ${r.type.toLowerCase()} ${range(r.from, r.to, false)} was approved` : `Your ${r.type.toLowerCase()} ${range(r.from, r.to, false)} was declined — see the comment`, meta: 'Vacation', link: '/me/vacation', fromId: seed.CURRENT_HR_ID }))
+      set(s => notify({ ...s, leaveRequests: s.leaveRequests.map(x => x.id === id ? { ...x, status: decision, decisionComment: comment, decidedBy: seed.APPROVER_ID, decidedAt: nowISO() } : x) },
+        { to: e.id, text: decision === 'approved' ? `Your ${r.type.toLowerCase()} ${range(r.from, r.to, false)} was approved` : `Your ${r.type.toLowerCase()} ${range(r.from, r.to, false)} was declined — see the comment`, meta: 'Vacation', link: '/me/vacation', fromId: seed.APPROVER_ID }))
       withUndo(`${fullName(e)}’s ${r.type.toLowerCase()} ${decision}`)
     },
     cancelLeave(id: string) {
@@ -90,14 +92,14 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
       })
       toast('Changes saved')
     },
-    /** Employee edits — go to HR for approval. */
+    /** Employee edits — go to the approver (Illya Tkachuk) first. */
     submitProfileChanges(employeeId: string, changes: { field: keyof Employee; label: string; oldValue: string; newValue: string }[]) {
       if (!changes.length) return
       const e = emp(employeeId)
       set(s => notify({ ...s, profileChanges: [...s.profileChanges.filter(c => !(c.employeeId === employeeId && c.status === 'pending' && changes.some(x => x.field === c.field))),
         ...changes.map(c => ({ ...c, id: uid('pc'), employeeId, status: 'pending' as const, createdAt: nowISO() }))] },
         { to: 'hr', text: `${fullName(e)} requested profile changes`, meta: 'Profile changes', link: `/admin/employees/${employeeId}`, fromId: employeeId }))
-      toast('Sent to HR for approval')
+      toast(`Sent to ${approverName()} for approval`)
     },
     decideProfileChanges(ids: string[], decision: 'approved' | 'rejected', comment?: string) {
       const list = get().profileChanges.filter(c => ids.includes(c.id)); if (!list.length) return
@@ -107,9 +109,9 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
         if (decision === 'approved') {
           const patch = Object.fromEntries(list.map(c => [c.field, c.newValue]))
           n = { ...n, employees: n.employees.map(x => x.id === e.id ? { ...x, ...patch } : x) }
-          for (const c of list) n = log(n, e.id, `${c.label}: ${c.oldValue} → ${c.newValue}`, hrName(), 'personal')
+          for (const c of list) n = log(n, e.id, `${c.label}: ${c.oldValue} → ${c.newValue}`, approverName(), 'personal')
         }
-        return notify(n, { to: e.id, text: decision === 'approved' ? `HR approved your changes: ${list.map(c => c.label.toLowerCase()).join(', ')}` : `HR rejected your ${list.map(c => c.label.toLowerCase()).join(', ')} change — see the comment`, meta: 'Profile', link: '/me/profile', fromId: seed.CURRENT_HR_ID })
+        return notify(n, { to: e.id, text: decision === 'approved' ? `${approverName()} approved your changes: ${list.map(c => c.label.toLowerCase()).join(', ')}` : `${approverName()} rejected your ${list.map(c => c.label.toLowerCase()).join(', ')} change — see the comment`, meta: 'Profile', link: '/me/profile', fromId: seed.APPROVER_ID })
       })
       withUndo(decision === 'approved' ? `${list.length} change${list.length > 1 ? 's' : ''} approved` : `${list.length} change${list.length > 1 ? 's' : ''} rejected`)
     },
@@ -175,6 +177,12 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
       return id
     },
 
+    // ---------- IT Assets ----------
+    saveAsset(a: Omit<Asset, 'id'> & { id?: string }) {
+      set(s => a.id ? { ...s, assets: s.assets.map(x => x.id === a.id ? { ...x, ...a } as Asset : x) } : { ...s, assets: [{ ...a, id: uid('a') } as Asset, ...s.assets] })
+      toast(a.id ? 'Asset saved' : 'Asset added')
+    },
+    deleteAsset(id: string) { set(s => ({ ...s, assets: s.assets.filter(x => x.id !== id) })); withUndo('Asset deleted') },
     // ---------- News ----------
     savePost(p: Omit<Post, 'id' | 'likes' | 'comments'> & { id?: string }) {
       set(s => p.id ? { ...s, posts: s.posts.map(x => x.id === p.id ? { ...x, ...p } as Post : x) } : { ...s, posts: [{ ...p, id: uid('p'), likes: [], comments: [] } as Post, ...s.posts] })

@@ -38,7 +38,7 @@ export function AddEmployee() {
       {step === 1 ? <>
         <Card title="Office type" pad>
           <Segment items={[{ value: 'Internal', label: 'Internal' }, { value: 'External', label: 'External' }]} value={d.officeType} onChange={v => setD(x => ({ ...x, officeType: v }))} />
-          <p className="t-caption c-secondary" style={{ marginTop: 8 }}>Defines which fields and documents the employee has to provide and which vacation policy applies.</p>
+          <p className="t-caption c-secondary" style={{ marginTop: 8 }}>Defines which fields and documents the employee has to provide.</p>
         </Card>
         <Card title="Person" pad>
           <div className="form-grid two">

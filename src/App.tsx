@@ -13,6 +13,7 @@ import { AdminSettings } from './features/admin/Settings'
 import { MeDashboard, MeNews, MePost } from './features/me/Home'
 import { MeSettings, MeVacation, MyDocuments, MyProfile } from './features/me/Account'
 import { AdminMe, NotificationsPage, SearchPage } from './features/shared/pages'
+import { AdminAssets } from './features/admin/Assets'
 
 export default function App() {
   return (
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="vacation" element={<AdminVacation />} />
             <Route path="vacation/:tab" element={<AdminVacation />} />
             <Route path="news" element={<AdminNews />} />
+            <Route path="assets" element={<AdminAssets />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="settings/:tab" element={<AdminSettings />} />
             <Route path="notifications" element={<NotificationsPage />} />

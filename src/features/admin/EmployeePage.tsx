@@ -2,17 +2,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
-import type { Employee, EmployeeDocument, Role } from '../../types'
+import type { Asset, Employee, EmployeeDocument, Role } from '../../types'
 import { balance, completeness, countDays, fullName, initials, missingFields } from '../../lib/selectors'
 import { ago, diffDays, dmy, tenure, today } from '../../lib/date'
 import { Alert, Avatar, Badge, Button, Card, Empty, Icon, IconButton } from '../../components/ui/basics'
 import { Checkbox, Radio, SelectField, TextField } from '../../components/ui/forms'
 import { MoreMenu, Tabs } from '../../components/ui/navigation'
 import { ArchiveDialog, ConfirmDialog, NewLeaveDialog, RejectChangesDialog, RejectDocumentDialog, ReminderDialog, RequestDocumentDialog, ReviewLeaveDrawer, UploadDialog } from '../shared/dialogs'
-import { DocumentRow, LeaveRow, Stat } from '../shared/parts'
+import { DocumentRow, LeaveRow, VacationStats } from '../shared/parts'
 import { useIsMobile } from '../../lib/session'
+import { AssetDialog, AssetTable } from '../shared/assets'
 
-type Tab = 'profile' | 'documents' | 'vacation' | 'history'
+type Tab = 'profile' | 'documents' | 'vacation' | 'assets' | 'history'
 
 export function EmployeePage() {
   const { id = '', tab = 'profile' } = useParams()
@@ -37,10 +38,11 @@ export function EmployeePage() {
       {c.missing > 0 && e.status === 'active' && <MissingBanner e={e} fields={c.fields} docs={c.docs.map(d => d.name)} />}
       <Tabs value={tab as Tab} onChange={t => nav(`/admin/employees/${e.id}${t === 'profile' ? '' : '/' + t}`)} items={[
         { value: 'profile', label: 'Profile', count: c.fields.length }, { value: 'documents', label: 'Documents', count: docsMissing + state.documents.filter(d => d.employeeId === e.id && d.status === 'review').length },
-        { value: 'vacation', label: 'Vacation' }, { value: 'history', label: 'History' }]} />
+        { value: 'vacation', label: 'Vacation' }, { value: 'assets', label: 'IT Assets' }, { value: 'history', label: 'History' }]} />
       {tab === 'profile' && <ProfileTab e={e} />}
       {tab === 'documents' && <DocumentsTab e={e} />}
       {tab === 'vacation' && <VacationTab e={e} />}
+      {tab === 'assets' && <AssetsTab e={e} />}
       {tab === 'history' && <HistoryTab e={e} />}
     </div>
   )
@@ -106,7 +108,7 @@ function Header({ e, percent, tab }: { e: Employee; percent: number; tab: Tab })
 function OfficeTypeDialog({ e, onClose }: { e: Employee; onClose: () => void }) {
   const { actions } = usePortal()
   const next = e.officeType === 'Internal' ? 'External' : 'Internal'
-  return <ConfirmDialog title={`Change office type to ${next}?`} text={`The document checklist and vacation policy switch to ${next}. Missing items are recalculated.`} confirm={`Change to ${next}`} onClose={onClose} onConfirm={() => actions.updateEmployee(e.id, { officeType: next })} />
+  return <ConfirmDialog title={`Change office type to ${next}?`} text={`The document checklist switches to ${next}. Missing items are recalculated.`} confirm={`Change to ${next}`} onClose={onClose} onConfirm={() => actions.updateEmployee(e.id, { officeType: next })} />
 }
 
 function MissingBanner({ e, fields, docs }: { e: Employee; fields: string[]; docs: string[] }) {
@@ -199,7 +201,7 @@ function ProfileTab({ e }: { e: Employee }) {
       <Card title="Identity & payroll" pad>
         <p className="t-caption c-secondary" style={{ marginTop: -8, marginBottom: 12 }}>* Germany only · ** Ukraine & EU</p>
         <div className="form-grid">
-          {f('passport', 'Passport')}{f('intlPassport', 'International passport')}{f('intlPassportExpiry', 'Int. passport expiry', { type: 'date', missingKey: 'International passport expiry' })}
+          {f('passport', 'Passport')}{f('intlPassport', 'International passport')}{f('intlPassportCountry', 'Int. passport country')}{f('intlPassportExpiry', 'Int. passport expiry', { type: 'date', missingKey: 'International passport expiry' })}
           {f('residencePermit', 'Residence permit **')}{f('taxId', 'Tax ID (IdNr)', { missingKey: 'Tax ID', help: '11 digits' })}{f('taxClass', `Tax class${germany ? ' *' : ''}`, { missingKey: 'Tax class', help: '1 digit, I–VI' })}
         </div>
         <div className="form-grid two" style={{ marginTop: 16 }}>
@@ -264,16 +266,10 @@ function VacationTab({ e }: { e: Employee }) {
   const [add, setAdd] = useState(false)
   const [review, setReview] = useState<string | null>(null)
   const [del, setDel] = useState<string | null>(null)
-  const b = balance(e, state.leaveRequests, state.vacationPolicies.find(p => p.officeType === e.officeType))
   const list = state.leaveRequests.filter(r => r.employeeId === e.id).sort((a, b2) => b2.from.localeCompare(a.from))
   return (
     <div className="stack">
-      <div className="stats" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
-        <Stat label={`Paid vacation ${today().slice(0, 4)}`} value={b.left} sub={`of ${b.entitlement} left · ${b.planned} pending`} icon="flight" />
-        <Stat label="Used" value={b.used} sub="paid vacation days" icon="event_available" />
-        <Stat label="Sick leave" value={countDays(state.leaveRequests, e.id, 'Sick leave')} sub={`days in ${today().slice(0, 4)}`} icon="medical_services" />
-        <Stat label="Unpaid leave" value={countDays(state.leaveRequests, e.id, 'Unpaid leave')} sub={`days in ${today().slice(0, 4)}`} icon="event_busy" />
-      </div>
+      <VacationStats employeeId={e.id} />
       <section className="card">
         <div className="card-head"><h3 className="t-h3">Requests {today().slice(0, 4)}</h3>{e.status === 'active' && <Button size="s" icon="add" onClick={() => setAdd(true)}>Add absence</Button>}</div>
         {list.map(r => <LeaveRow key={r.id} r={r} onClick={() => setReview(r.id)} menu={[
@@ -285,6 +281,21 @@ function VacationTab({ e }: { e: Employee }) {
       {review && <ReviewLeaveDrawer requestId={review} onClose={() => setReview(null)} />}
       {del && <ConfirmDialog title="Delete this request?" text="It disappears from the calendar and the balance is recalculated." confirm="Delete" danger icon="delete" onClose={() => setDel(null)} onConfirm={() => actions.deleteLeave(del)} />}
     </div>
+  )
+}
+
+/* ------------------------------ IT Assets ------------------------------ */
+function AssetsTab({ e }: { e: Employee }) {
+  const { state, actions } = usePortal()
+  const [edit, setEdit] = useState<Asset | 'new' | null>(null)
+  const list = state.assets.filter(a => a.assignedTo === e.id)
+  return (
+    <section className="card">
+      <div className="card-head"><h3 className="t-h3">IT Assets <span className="t-small c-tertiary">{list.length}</span></h3>{e.status === 'active' && <Button size="s" icon="add" onClick={() => setEdit('new')}>Add asset</Button>}</div>
+      <AssetTable assets={list} onOpen={a => setEdit(a)} menu={a => [{ label: 'Edit', icon: 'edit', onClick: () => setEdit(a) }, { label: 'Unassign', icon: 'link_off', onClick: () => actions.saveAsset({ ...a, assignedTo: undefined }) }]} />
+      {!list.length && <Empty icon="devices" title="No company equipment assigned" />}
+      {edit && <AssetDialog asset={edit === 'new' ? undefined : edit} employeeId={e.id} onClose={() => setEdit(null)} />}
+    </section>
   )
 }
 

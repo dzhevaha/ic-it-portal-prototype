@@ -3,7 +3,7 @@
  * Replace with API calls (see src/api/client.ts) when the backend is ready.
  */
 import type {
-  Department, DocumentRule, Employee, EmployeeDocument, HistoryEvent, Integration, LeaveRequest,
+  Asset, Department, DocumentRule, Employee, EmployeeDocument, HistoryEvent, Integration, LeaveRequest,
   Notification, OfficeType, Post, ProfileChange, VacationPolicy,
 } from '../types'
 
@@ -12,11 +12,13 @@ export const DEMO_TODAY = '2026-11-27'
 
 export const CURRENT_EMPLOYEE_ID = 'e1' // Volodymyr — "My space"
 export const CURRENT_HR_ID = 'e8' // Nataliia — "HR admin"
+/** Iteration 1: every vacation / sick leave request and every profile change is approved by one person — Illya Tkachuk. */
+export const APPROVER_ID = 'e12'
 
 const emp = (e: Partial<Employee> & Pick<Employee, 'id' | 'firstName' | 'lastName' | 'position' | 'departmentId' | 'officeType' | 'country' | 'city'>): Employee => ({
   employment: 'Full-time', status: 'active', email: `${e.firstName[0].toLowerCase()}.${e.lastName.toLowerCase().replace(/[^a-z]/g, '')}@ic-it.eu`,
   phone: '+49 231 000 00 00', birthday: '1990-01-01', workFrom: '2022-01-01', address: `Hauptstraße ${e.id.slice(1)}, ${e.city}`, roles: ['employee'],
-  passport: 'XX 000000', intlPassport: 'FX 000000', intlPassportExpiry: '2030-01-01', taxId: '00 000 000 000',
+  passport: 'XX 000000', intlPassport: 'FX 000000', intlPassportExpiry: '2030-01-01', intlPassportCountry: e.country, taxId: '00 000 000 000',
   insuranceCompany: 'Techniker Krankenkasse', insuranceNumber: '00000000A000', iban: 'DE00 0000 0000 0000 0000 00', bic: 'COBADEFFXXX',
   emergencyName: 'Contact person', emergencyPhone: '+49 000 000 000', taxClass: '1', residencePermit: 'RP 000000',
   ...e,
@@ -25,7 +27,7 @@ const emp = (e: Partial<Employee> & Pick<Employee, 'id' | 'firstName' | 'lastNam
 export const employees: Employee[] = [
   emp({ id: 'e1', firstName: 'Volodymyr', lastName: 'Dzhevaha', position: 'UI/UX Designer', departmentId: 'ds', officeType: 'Internal', country: 'Czechia', city: 'Pilsen',
     email: 'v.dzhevaha@ic-it.eu', phone: '+420 777 123 456', extension: '214', birthday: '1990-06-14', workFrom: '2021-03-01', managerId: 'e9',
-    address: 'Americká 12, 301 00 Plzeň', passport: 'EK 123456', intlPassport: 'FX 987654', intlPassportExpiry: undefined, residencePermit: undefined,
+    address: 'Americká 12, 301 00 Plzeň', passport: 'EK 123456', intlPassport: 'FX 987654', intlPassportExpiry: undefined, intlPassportCountry: 'Ukraine', residencePermit: undefined,
     taxId: '12 345 678 901', taxClass: '1', insuranceNumber: '65140690D512', iban: 'DE89 3704 0044 0532 0130 00', emergencyName: undefined, emergencyPhone: undefined }),
   emp({ id: 'e2', firstName: 'Kateryna', lastName: 'Bondar', position: 'QA Engineer', departmentId: 'dev', officeType: 'Internal', country: 'Czechia', city: 'Pilsen', employment: 'Part-time', managerId: 'e14', birthday: '1994-03-02', residencePermit: undefined }),
   emp({ id: 'e3', firstName: 'Tomáš', lastName: 'Novák', position: 'Backend Developer', departmentId: 'dev', officeType: 'Internal', country: 'Czechia', city: 'Pilsen', managerId: 'e14', email: 't.novak@ic-it.eu', emergencyName: undefined, emergencyPhone: undefined }),
@@ -37,7 +39,7 @@ export const employees: Employee[] = [
   emp({ id: 'e9', firstName: 'Anna', lastName: 'Weber', position: 'Head of Design & Sales', departmentId: 'ds', officeType: 'Internal', country: 'Germany', city: 'Dortmund', roles: ['hr', 'employee'], workFrom: '2021-12-15', birthday: '1985-07-04' }),
   emp({ id: 'e10', firstName: 'Markus', lastName: 'Schneider', position: 'Account Manager', departmentId: 'ds', officeType: 'Internal', country: 'Germany', city: 'Dortmund', managerId: 'e9' }),
   emp({ id: 'e11', firstName: 'Jonas', lastName: 'Becker', position: 'Sales Manager', departmentId: 'ds', officeType: 'Internal', country: 'Germany', city: 'Dortmund', managerId: 'e9', roles: ['office-manager', 'employee'] }),
-  emp({ id: 'e12', firstName: 'Oleksandr', lastName: 'Sychykov', position: 'Managing Director', departmentId: 'mgmt', officeType: 'Internal', country: 'Germany', city: 'Dortmund', roles: ['admin', 'employee'], workFrom: '2019-01-01' }),
+  emp({ id: 'e12', firstName: 'Illya', lastName: 'Tkachuk', position: 'Managing Director', departmentId: 'mgmt', officeType: 'Internal', country: 'Germany', city: 'Dortmund', roles: ['admin', 'employee'], workFrom: '2019-01-01' }),
   emp({ id: 'e13', firstName: 'Stefan', lastName: 'Krüger', position: 'Head of Infrastructure', departmentId: 'infra', officeType: 'Internal', country: 'Germany', city: 'Dortmund', email: 's.krueger@ic-it.eu' }),
   emp({ id: 'e14', firstName: 'Ihor', lastName: 'Melnyk', position: 'Head of Development', departmentId: 'dev', officeType: 'External', country: 'Ukraine', city: 'Kyiv', intlPassportExpiry: '2027-01-07', phone: '+380 67 000 00 01' }),
   emp({ id: 'e15', firstName: 'Olena', lastName: 'Kovalenko', position: 'Frontend Developer', departmentId: 'dev', officeType: 'External', country: 'Ukraine', city: 'Cherkasy', employment: 'Project-based', managerId: 'e14', workFrom: '2025-01-04' }),
@@ -136,15 +138,15 @@ documents.push(
 )
 
 export const leaveRequests: LeaveRequest[] = [
-  { id: 'r1', employeeId: 'e15', type: 'Paid vacation', from: '2026-11-27', to: '2026-12-02', days: 4, status: 'approved', createdAt: '2026-11-10T10:00:00', createdBy: 'e15', decidedBy: 'e8' },
+  { id: 'r1', employeeId: 'e15', type: 'Paid vacation', from: '2026-11-27', to: '2026-12-02', days: 4, status: 'approved', createdAt: '2026-11-10T10:00:00', createdBy: 'e15', decidedBy: 'e12' },
   { id: 'r2', employeeId: 'e15', type: 'Paid vacation', from: '2026-12-22', to: '2026-12-23', days: 2, status: 'pending', createdAt: '2026-11-25T11:00:00', createdBy: 'e15' },
   { id: 'r3', employeeId: 'e1', type: 'Paid vacation', from: '2026-12-22', to: '2026-12-23', days: 2, status: 'pending', note: 'Christmas with family', createdAt: '2026-11-26T16:40:00', createdBy: 'e1' },
   { id: 'r4', employeeId: 'e16', type: 'Paid vacation', from: '2026-12-01', to: '2026-12-05', days: 5, status: 'pending', createdAt: '2026-11-27T08:10:00', createdBy: 'e16' },
   { id: 'r5', employeeId: 'e11', type: 'Unpaid leave', from: '2026-12-01', to: '2026-12-01', days: 1, status: 'pending', createdAt: '2026-11-27T08:30:00', createdBy: 'e11' },
   { id: 'r6', employeeId: 'e17', type: 'Sick leave', from: '2026-11-27', to: '2026-11-27', days: 1, status: 'approved', createdAt: '2026-11-27T07:30:00', createdBy: 'e17' },
-  { id: 'r9', employeeId: 'e1', type: 'Paid vacation', from: '2026-08-11', to: '2026-08-22', days: 10, status: 'approved', decidedBy: 'e9', createdAt: '2026-07-01T09:00:00', createdBy: 'e1' },
-  { id: 'r10', employeeId: 'e1', type: 'Paid vacation', from: '2026-07-06', to: '2026-07-08', days: 3, status: 'declined', decisionComment: 'Release week — the whole team is needed.', decidedBy: 'e9', createdAt: '2026-06-20T09:00:00', createdBy: 'e1' },
-  { id: 'r11', employeeId: 'e1', type: 'Sick leave', from: '2026-03-02', to: '2026-03-03', days: 2, status: 'approved', note: 'Certificate uploaded', createdAt: '2026-03-02T08:00:00', createdBy: 'e1' },
+  { id: 'r9', employeeId: 'e1', type: 'Paid vacation', from: '2026-08-11', to: '2026-08-22', days: 10, status: 'approved', decidedBy: 'e12', createdAt: '2026-07-01T09:00:00', createdBy: 'e1' },
+  { id: 'r10', employeeId: 'e1', type: 'Paid vacation', from: '2026-07-06', to: '2026-07-08', days: 3, status: 'declined', decisionComment: 'Release week — the whole team is needed.', decidedBy: 'e12', createdAt: '2026-06-20T09:00:00', createdBy: 'e1' },
+  { id: 'r11', employeeId: 'e1', type: 'Sick leave', from: '2026-03-02', to: '2026-03-03', days: 2, status: 'approved', decidedBy: 'e12', note: 'Doctor’s note sent by e-mail', createdAt: '2026-03-02T08:00:00', createdBy: 'e1' },
   { id: 'r12', employeeId: 'e10', type: 'Paid vacation', from: '2026-12-14', to: '2026-12-18', days: 5, status: 'approved', createdAt: '2026-10-01T09:00:00', createdBy: 'e10' },
   { id: 'r13', employeeId: 'e9', type: 'Paid vacation', from: '2026-12-24', to: '2026-12-28', days: 3, status: 'approved', createdAt: '2026-10-01T09:00:00', createdBy: 'e9' },
   { id: 'r15', employeeId: 'e10', type: 'Paid vacation', from: '2026-06-01', to: '2026-06-26', days: 20, status: 'approved', createdAt: '2026-04-01T09:00:00', createdBy: 'e10' },
@@ -186,7 +188,7 @@ export const notifications: Notification[] = [
   { id: 'n7', to: 'e1', text: 'HR asks you to add your international passport expiry date', meta: 'Profile', link: '/me/profile', read: false, createdAt: '2026-11-27T10:00:00', fromId: 'e8' },
   { id: 'n8', to: 'e1', text: 'Year-end party 2026: save the date', meta: 'News', link: '/me/news/p1', read: true, createdAt: '2026-11-26T08:00:00' },
   { id: 'n9', to: 'e1', text: 'It’s Serhii Sakovskyi’s birthday today 🎉', meta: 'Birthdays', link: '/me', read: true, createdAt: '2026-11-27T07:00:00', fromId: 'e21' },
-  { id: 'n10', to: 'e1', text: 'Your vacation Aug 11 – Aug 22 was approved', meta: 'Vacation', link: '/me/vacation', read: true, createdAt: '2026-08-02T09:00:00', fromId: 'e9' },
+  { id: 'n10', to: 'e1', text: 'Your vacation Aug 11 – Aug 22 was approved', meta: 'Vacation', link: '/me/vacation', read: true, createdAt: '2026-08-02T09:00:00', fromId: 'e12' },
 ]
 
 export const history: HistoryEvent[] = [
@@ -201,8 +203,40 @@ export const history: HistoryEvent[] = [
 ]
 
 export const vacationPolicies: VacationPolicy[] = [
-  { officeType: 'Internal', daysPerYear: 30, carryOver: 5, carryOverExpires: 'March 31', approver: 'HR', types: { 'Paid vacation': true, 'Sick leave': true, 'Unpaid leave': true, 'Half days': true } },
-  { officeType: 'External', daysPerYear: 24, carryOver: 5, carryOverExpires: 'March 31', approver: 'HR', types: { 'Paid vacation': true, 'Sick leave': true, 'Unpaid leave': true, 'Half days': true } },
+  // Iteration 1: one rule for everybody (30 days), not editable in Settings.
+  { officeType: 'Internal', daysPerYear: 30, carryOver: 0, carryOverExpires: '', approver: 'Manager', types: { 'Paid vacation': true, 'Sick leave': true, 'Unpaid leave': true, 'Half days': true } },
+  { officeType: 'External', daysPerYear: 30, carryOver: 0, carryOverExpires: '', approver: 'Manager', types: { 'Paid vacation': true, 'Sick leave': true, 'Unpaid leave': true, 'Half days': true } },
+]
+
+export const ASSET_TYPES = ['Laptop', 'PC', 'Mouse', 'Keyboard', 'Monitor', 'Server', 'Mobile Phone', 'Backup Station', 'Portable Power Station'] as const
+
+export const assets: Asset[] = [
+  { id: 'a1', type: 'Laptop', model: 'MacBook Pro 14" M3 Pro', price: '2 399 €', purchaseDate: '2024-02-12', assignedTo: 'e1' },
+  { id: 'a2', type: 'Monitor', model: 'Dell U2723QE 27"', price: '579 €', purchaseDate: '2024-02-12', assignedTo: 'e1' },
+  { id: 'a3', type: 'Mouse', model: 'Logitech MX Master 3S', price: '99 €', purchaseDate: '2024-02-12', assignedTo: 'e1' },
+  { id: 'a4', type: 'Keyboard', model: 'Logitech MX Keys S', price: '119 €', purchaseDate: '2024-02-12', assignedTo: 'e1' },
+  { id: 'a5', type: 'Mobile Phone', model: 'iPhone 15', price: '849 €', purchaseDate: '2025-03-03', assignedTo: 'e1' },
+  { id: 'a6', type: 'Laptop', model: 'Lenovo ThinkPad T14 Gen 4', price: '1 349 €', purchaseDate: '2023-09-18', assignedTo: 'e2' },
+  { id: 'a7', type: 'Laptop', model: 'Dell Latitude 7440', price: '1 489 €', purchaseDate: '2024-05-06', assignedTo: 'e3' },
+  { id: 'a8', type: 'Monitor', model: 'LG 27UP850-W 27"', price: '449 €', purchaseDate: '2024-05-06', assignedTo: 'e3' },
+  { id: 'a9', type: 'PC', model: 'Dell OptiPlex 7010 Tower', price: '1 099 €', purchaseDate: '2023-01-23', assignedTo: 'e4' },
+  { id: 'a10', type: 'Server', model: 'Dell PowerEdge R660xs', price: '6 850 €', purchaseDate: '2023-06-01', assignedTo: 'e4' },
+  { id: 'a11', type: 'Backup Station', model: 'Synology DS923+ 4×8 TB', price: '1 690 €', purchaseDate: '2023-06-01', assignedTo: 'e4' },
+  { id: 'a12', type: 'Laptop', model: 'HP EliteBook 840 G10', price: '1 279 €', purchaseDate: '2022-11-14', assignedTo: 'e5' },
+  { id: 'a13', type: 'Laptop', model: 'MacBook Air 13" M2', price: '1 199 €', purchaseDate: '2023-03-20', assignedTo: 'e6' },
+  { id: 'a14', type: 'Mobile Phone', model: 'Samsung Galaxy S24', price: '799 €', purchaseDate: '2024-04-08', assignedTo: 'e6' },
+  { id: 'a15', type: 'Laptop', model: 'Lenovo ThinkPad E14 Gen 5', price: '899 €', purchaseDate: '2024-01-15', assignedTo: 'e7' },
+  { id: 'a16', type: 'Laptop', model: 'MacBook Air 15" M3', price: '1 599 €', purchaseDate: '2024-06-10', assignedTo: 'e8' },
+  { id: 'a17', type: 'Laptop', model: 'MacBook Pro 16" M3 Max', price: '3 999 €', purchaseDate: '2024-01-08', assignedTo: 'e12' },
+  { id: 'a18', type: 'Mobile Phone', model: 'iPhone 15 Pro', price: '1 199 €', purchaseDate: '2024-01-08', assignedTo: 'e12' },
+  { id: 'a19', type: 'Laptop', model: 'Dell XPS 15 9530', price: '1 899 €', purchaseDate: '2023-10-02', assignedTo: 'e14' },
+  { id: 'a20', type: 'Laptop', model: 'Lenovo ThinkPad T14 Gen 4', price: '1 349 €', purchaseDate: '2025-01-04', assignedTo: 'e15' },
+  { id: 'a21', type: 'Portable Power Station', model: 'EcoFlow River 2 Pro', price: '449 €', purchaseDate: '2024-11-20', assignedTo: 'e15' },
+  { id: 'a22', type: 'Portable Power Station', model: 'EcoFlow Delta 2', price: '799 €', purchaseDate: '2024-11-20', assignedTo: 'e17' },
+  { id: 'a23', type: 'Laptop', model: 'ASUS ExpertBook B5', price: '1 049 €', purchaseDate: '2023-08-28', assignedTo: 'e17' },
+  { id: 'a24', type: 'Server', model: 'HPE ProLiant DL380 Gen11', price: '7 420 €', purchaseDate: '2024-03-11', assignedTo: 'e22' },
+  { id: 'a25', type: 'Laptop', model: 'Lenovo ThinkPad T14 Gen 4', price: '1 349 €', purchaseDate: '2025-10-13' },
+  { id: 'a26', type: 'Monitor', model: 'Dell P2425H 24"', price: '219 €', purchaseDate: '2025-10-13' },
 ]
 
 export const integrations: Integration[] = [

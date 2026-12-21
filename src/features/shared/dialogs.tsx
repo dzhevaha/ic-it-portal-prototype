@@ -25,15 +25,12 @@ export function NewLeaveDialog({ employeeId, byHr, onClose, initial }: { employe
   const policy = state.vacationPolicies.find(p => p.officeType === e.officeType)
   const days = half ? 0.5 : to >= from ? workingDays(from, to, e.country) : 0
   const bal = balance(e, state.leaveRequests, policy)
-  const overlaps = state.leaveRequests.filter(r => r.employeeId !== who && r.status !== 'declined' && r.status !== 'cancelled' && r.from <= to && r.to >= from
-    && state.employees.find(x => x.id === r.employeeId)?.departmentId === e.departmentId)
-  const approver = state.employees.find(x => x.id === e.managerId)
   const invalid = to < from || days === 0
   return (
     <Dialog title={byHr ? 'Add absence' : 'New request'} subtitle={byHr ? 'Added by HR as approved. The employee gets a notification.' : undefined} onClose={onClose}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" icon={byHr ? 'add' : 'send'} disabled={invalid}
         onClick={() => { actions.createLeave({ employeeId: who, type, from, to: half ? from : to, halfDay: half, note: note || undefined }, byHr); onClose() }}>
-        {byHr ? 'Add absence' : approver ? `Send to ${approver.firstName}` : 'Send request'}</Button></>}>
+        {byHr ? 'Add absence' : 'Send'}</Button></>}>
       {byHr && !employeeId && <SelectField label="Employee" value={who} onChange={ev => setWho(ev.target.value)} options={people.map(p => ({ value: p.id, label: fullName(p) }))} />}
       <SelectField label="Type" value={type} onChange={ev => setType(ev.target.value as LeaveType)} options={LEAVE_TYPES} />
       <div className="form-grid two">
@@ -41,18 +38,16 @@ export function NewLeaveDialog({ employeeId, byHr, onClose, initial }: { employe
         <TextField label="To" type="date" value={half ? from : to} disabled={half} min={from} onChange={ev => setTo(ev.target.value)} state={to < from ? 'error' : 'default'} help={to < from ? 'End date is before start date' : undefined} />
       </div>
       <Toggle label="Half day" checked={half} onChange={ev => setHalf(ev.target.checked)} />
-      {!byHr && <TextField label="Note for your manager (optional)" value={note} onChange={ev => setNote(ev.target.value)} placeholder="e.g. Family trip" />}
+      <TextField label="Note (optional)" value={note} onChange={ev => setNote(ev.target.value)} placeholder="Add a comment" />
       <div className="row between" style={{ padding: '10px 12px', background: 'var(--color-bg-subtle)', borderRadius: 6 }}>
         <b className="t-small-m">{days} working day{days === 1 ? '' : 's'}</b>
         {type === 'Paid vacation' && <span className="t-mono c-secondary">{bal.left - days} left after</span>}
       </div>
-      {overlaps.length > 0 && <Alert tone="info" title="Team availability">{overlaps.map(r => `${fullName(state.employees.find(x => x.id === r.employeeId))} is off ${range(r.from, r.to, false)}`).join(' · ')}</Alert>}
-      {!byHr && approver && <div className="row t-caption c-secondary"><Icon name="person" size={16} />Goes to {fullName(approver)} for approval</div>}
     </Dialog>
   )
 }
 
-/** HR review of a leave request: details, team overlap, approve or decline with a required reason. */
+/** Review of a leave request: details, approve or decline with a required reason. */
 export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; onClose: () => void }) {
   const { state, actions } = usePortal()
   const r = state.leaveRequests.find(x => x.id === requestId)!
@@ -60,16 +55,14 @@ export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; o
   const [decision, setDecision] = useState<'approve' | 'decline'>('approve')
   const [reason, setReason] = useState('')
   const bal = balance(e, state.leaveRequests, state.vacationPolicies.find(p => p.officeType === e.officeType))
-  const overlaps = state.leaveRequests.filter(x => x.id !== r.id && x.status !== 'declined' && x.status !== 'cancelled' && x.from <= r.to && x.to >= r.from)
   const rows: [string, string][] = [['Type', r.type], ['Dates', range(r.from, r.to)], ['Duration', `${r.days} working day${r.days === 1 ? '' : 's'}`],
-    ...(r.type === 'Paid vacation' ? [['Balance after', `${bal.left} of ${bal.entitlement} days`] as [string, string]] : []), ['Requested', dmy(r.createdAt.slice(0, 10))], ...(r.note ? [['Note from employee', r.note] as [string, string]] : [])]
+    ...(r.type === 'Paid vacation' ? [['Balance after', `${bal.left} of ${bal.entitlement} days`] as [string, string]] : []), ['Requested', dmy(r.createdAt.slice(0, 10))], ...(r.note ? [['Note', r.note] as [string, string]] : [])]
   const submit = () => { actions.decideLeave(r.id, decision === 'approve' ? 'approved' : 'declined', decision === 'decline' ? reason : undefined); onClose() }
   return (
     <Drawer title="Vacation request" onClose={onClose} footer={<><Button onClick={onClose}>Cancel</Button>
       {decision === 'approve' ? <Button variant="primary" icon="check" onClick={submit}>Approve</Button> : <Button variant="danger" icon="close" disabled={!reason.trim()} onClick={submit}>Decline request</Button>}</>}>
       <div className="row"><Avatar text={initials(e)} /><div className="col gap-4"><b className="t-small-m">{fullName(e)}</b><span className="t-caption c-secondary">{e.position} · {e.officeType}</span></div></div>
       <div className="card">{rows.map(([k, v]) => <div key={k} className="list-row"><span className="t-small c-secondary" style={{ width: 140 }}>{k}</span><b className="t-small-m">{v}</b></div>)}</div>
-      {overlaps.length > 0 && <Alert tone="info" title="Team availability">{overlaps.map(x => `${fullName(state.employees.find(p => p.id === x.employeeId))} is also off ${range(x.from, x.to, false)}`).join(' · ')}</Alert>}
       {r.status === 'pending' ? <>
         <div className="col"><span className="t-small-m">Decision</span>
           <Segment block items={[{ value: 'approve', label: 'Approve' }, { value: 'decline', label: 'Decline' }]} value={decision} onChange={setDecision} /></div>

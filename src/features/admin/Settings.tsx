@@ -1,8 +1,9 @@
-/** HR settings: document rules per office type, departments, vacation policies, roles & access, integrations. */
+/** HR settings: document rules per office type, departments, roles & access, integrations.
+ *  Iteration 1 has no vacation policies: the same 30 days apply to everybody and Illya Tkachuk approves all requests. */
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
-import type { Department, LeaveType, OfficeType, Role, VacationPolicy } from '../../types'
+import type { Department, OfficeType, Role } from '../../types'
 import { fullName, initials } from '../../lib/selectors'
 import { Avatar, Badge, Button, Card, Icon } from '../../components/ui/basics'
 import { Checkbox, SearchInput, SelectField, TextField, Toggle } from '../../components/ui/forms'
@@ -12,7 +13,7 @@ import { ConfirmDialog } from '../shared/dialogs'
 import { PageHeader } from '../shared/parts'
 import { useIsMobile } from '../../lib/session'
 
-type Tab = 'documents' | 'departments' | 'vacation' | 'roles' | 'integrations'
+type Tab = 'documents' | 'departments' | 'roles' | 'integrations'
 
 export function AdminSettings() {
   const { tab = 'documents' } = useParams()
@@ -23,11 +24,10 @@ export function AdminSettings() {
     <div className="page">
       <PageHeader title="Settings" subtitle="Rules that apply to all employees" actions={<Button variant="ghost" icon="restart_alt" onClick={() => setReset(true)}>Reset demo data</Button>} />
       <div style={{ overflowX: 'auto' }}>
-        <Tabs value={tab as Tab} onChange={t => nav(t === 'documents' ? '/admin/settings' : `/admin/settings/${t}`)} items={[{ value: 'documents', label: 'Document rules' }, { value: 'departments', label: 'Departments' }, { value: 'vacation', label: 'Vacation policies' }, { value: 'roles', label: 'Roles & access' }, { value: 'integrations', label: 'Integrations' }]} />
+        <Tabs value={tab as Tab} onChange={t => nav(t === 'documents' ? '/admin/settings' : `/admin/settings/${t}`)} items={[{ value: 'documents', label: 'Document rules' }, { value: 'departments', label: 'Departments' }, { value: 'roles', label: 'Roles & access' }, { value: 'integrations', label: 'Integrations' }]} />
       </div>
       {tab === 'documents' && <DocumentRules />}
       {tab === 'departments' && <Departments />}
-      {tab === 'vacation' && <Policies />}
       {tab === 'roles' && <Roles />}
       {tab === 'integrations' && <Integrations />}
       {reset && <ConfirmDialog title="Reset demo data?" text="All changes you made in this prototype are discarded and the initial data is restored." confirm="Reset" danger icon="restart_alt" onClose={() => setReset(false)} onConfirm={actions.resetDemo} />}
@@ -100,32 +100,8 @@ function DepartmentDialog({ d, onClose }: { d: Partial<Department>; onClose: () 
   )
 }
 
-function Policies() {
-  const { state } = usePortal()
-  return <div className="columns" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>{state.vacationPolicies.map(p => <PolicyCard key={p.officeType} p={p} />)}</div>
-}
-
-function PolicyCard({ p }: { p: VacationPolicy }) {
-  const { actions } = usePortal()
-  const [d, setD] = useState(p)
-  const dirty = JSON.stringify(d) !== JSON.stringify(p)
-  return (
-    <Card title={`${p.officeType} employees`} action={<Button size="s" variant="primary" disabled={!dirty} onClick={() => actions.savePolicy(d)}>Save</Button>} pad>
-      <div className="form-grid two">
-        <TextField label="Paid vacation days / year" type="number" min={0} value={d.daysPerYear} onChange={ev => setD({ ...d, daysPerYear: Number(ev.target.value) })} />
-        <TextField label="Carry over, max days" type="number" min={0} value={d.carryOver} onChange={ev => setD({ ...d, carryOver: Number(ev.target.value) })} />
-        <TextField label="Carried days expire" value={d.carryOverExpires} onChange={ev => setD({ ...d, carryOverExpires: ev.target.value })} />
-        <SelectField label="Approver" value={d.approver} onChange={ev => setD({ ...d, approver: ev.target.value as VacationPolicy['approver'] })} options={['HR', 'Manager']} />
-      </div>
-      <div className="col" style={{ marginTop: 16 }}><span className="field-label">Absence types</span>
-        {(Object.keys(d.types) as (LeaveType | 'Half days')[]).map(t => <Toggle key={t} label={t} checked={d.types[t]} onChange={ev => setD({ ...d, types: { ...d.types, [t]: ev.target.checked } })} />)}
-      </div>
-    </Card>
-  )
-}
-
 const ROLE_LABEL: Record<Role, string> = { admin: 'Administrator', hr: 'HR', 'office-manager': 'Office manager', employee: 'Employee' }
-const ROLE_TEXT: Record<Role, string> = { admin: 'Everything, including settings and roles', hr: 'Employees, documents, vacation approvals, news', 'office-manager': 'Vacation calendar and news', employee: 'Own profile, documents, vacation; reads news' }
+const ROLE_TEXT: Record<Role, string> = { admin: 'Everything, including settings and roles', hr: 'Employees, documents, IT assets, news', 'office-manager': 'Vacation calendar and news', employee: 'Own profile, documents, vacation; reads news' }
 
 function Roles() {
   const { state, actions } = usePortal()
