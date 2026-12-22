@@ -43,7 +43,7 @@ Switch users in the prototype: *My space / HR admin* in the sidebar changes betw
 | Sign-in | None; the URL decides the user | SSO (the design assumes Microsoft 365) |
 | Current user | Constants `CURRENT_HR_ID`, `CURRENT_EMPLOYEE_ID` | From the session |
 | Approver | Constant `APPROVER_ID` (Illya Tkachuk) | Server setting or permission |
-| Permissions | The role filters the menu and blocks pages; approve buttons are for the approver only. Dashboard, Inbox and search show only what the role may see. All of this is in the browser only | Enforced by the API, see section 5 |
+| Permissions | The role filters the menu and closes the routes (`RequireSection` in `App.tsx`); approve buttons are for the approver only. Dashboard, Inbox and search show only what the role may see. All of this is in the browser only | Enforced by the API, see section 5 |
 | Date | Fixed: 27.11.2026 (`DEMO_TODAY`) | Server date; fix the time zone rules |
 | Files | An uploaded file is kept in the browser tab and can be previewed until reload (`src/lib/files.ts`); demo documents show a sample page | Private file storage; preview and download links |
 | Notifications | In the app only; `hr` is one shared inbox | Per user, plus e-mail |

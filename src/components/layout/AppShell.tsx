@@ -277,7 +277,6 @@ function TabBar() {
 }
 
 export function AppShell() {
-  const { mode, role } = useSession()
   const mobile = useIsMobile()
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [pathname])
@@ -286,10 +285,17 @@ export function AppShell() {
       {!mobile && <Sidebar />}
       <div className="main">
         {mobile ? <MobileHeader /> : <Topbar />}
-        {mode === 'me' || canOpen(role, pathname) ? <Outlet /> : <div className="page"><section className="card"><Empty icon="lock" title="No access to this section" text="Your role does not include it. Ask an administrator." /></section></div>}
+        <Outlet />
       </div>
       {mobile && <TabBar />}
       <Toasts />
     </div>
   )
+}
+
+/** Route guard: the pages inside open only when the role has this section ("settings" = Administrator). It does not read the URL. */
+export function RequireSection({ section }: { section: Section | 'settings' }) {
+  const { role } = useSession()
+  const allowed = section === 'settings' ? !!role?.system : !!role?.sections.includes(section)
+  return allowed ? <Outlet /> : <div className="page"><section className="card"><Empty icon="lock" title="No access to this section" text="Your role does not include it. Ask an administrator." /></section></div>
 }

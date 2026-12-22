@@ -69,7 +69,7 @@ export const cleanPath = (path: string) => path.toLowerCase().replace(/\/{2,}/g,
 /** Dashboard, Inbox and the personal pages are open to everyone in the admin area; their content is filtered by the role. */
 const OPEN_PATHS = ['', 'inbox', 'notifications', 'search', 'me']
 
-/** Can the role open this path? Settings only for Administrator, sections by role, anything unknown under /admin is closed. */
+/** Which links to show. Access itself is checked by <RequireSection> on the routes. Can the role open this path? Settings only for Administrator, sections by role, anything unknown under /admin is closed. */
 export const canOpen = (role: PortalRole | undefined, path: string) => {
   const [root, page = ''] = cleanPath(path).split('/').slice(1)
   if (root !== 'admin') return true
