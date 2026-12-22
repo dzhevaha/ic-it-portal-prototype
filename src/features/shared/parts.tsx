@@ -36,7 +36,7 @@ export function Stat({ label, value, sub, icon, warn, onClick }: { label: string
 export function VacationStats({ employeeId }: { employeeId: string }) {
   const { state } = usePortal()
   const e = state.employees.find(x => x.id === employeeId)!
-  const b = balance(e, state.leaveRequests, state.vacationPolicies.find(p => p.officeType === e.officeType))
+  const b = balance(e, state.leaveRequests)
   const year = today().slice(0, 4)
   return (
     <div className="stats" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
@@ -68,16 +68,16 @@ export function LeaveRow({ r, who, actions, menu, highlight, onClick }: { r: Lea
   // Service message only — the employee's note is shown under the dates, never in place of the status.
   const statusText = r.status === 'pending' ? `Waiting for ${fullName(approver)}` : r.status === 'approved' ? `Approved by ${fullName(approver)}` : r.status === 'declined' ? `Declined by ${fullName(approver)}` : 'Cancelled'
   return (
-    <div className={`list-row ${onClick ? 'clickable' : ''}`} style={{ background: highlight ? 'var(--color-bg-brand-subtle)' : undefined }} onClick={onClick}>
+    <div className={`list-row ${actions ? 'wraps' : ''} ${onClick ? 'clickable' : ''}`} style={{ background: highlight ? 'var(--color-bg-brand-subtle)' : undefined }} onClick={onClick}>
       <div className="file-tile brand"><Icon name={leaveIcon(r.type)} /></div>
-      <div className="grow col" style={{ gap: 2 }}>
+      <div className="grow col" style={{ gap: 2, minWidth: 0 }}>
         <span className="t-small-m">{who ? `${fullName(e)} · ${r.type}` : r.type}</span>
         <span className="t-caption c-secondary">{range(r.from, r.to)} · {r.days} {r.type === 'Sick leave' ? 'day' : 'working day'}{r.days === 1 ? '' : 's'}{who && r.status === 'pending' ? ` · requested ${ago(r.createdAt)}` : ''}</span>
         {r.note && <span className="t-caption c-tertiary truncate">“{r.note}”</span>}
       </div>
       {!who && <span className="t-caption c-secondary hide-mobile">{statusText}</span>}
       <Badge tone={statusTone(r.status)} dot>{statusLabel(r.status)}</Badge>
-      {actions}
+      {actions && <div className="row-below">{actions}</div>}
       {menu && <MoreMenu items={menu} />}
     </div>
   )

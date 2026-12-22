@@ -36,20 +36,20 @@ export function AdminNews() {
           <div style={{ width: 260 }}><SearchInput value={q} onChange={setQ} placeholder="Search posts" /></div>
           <FilterChip label="Type" multi options={TYPES.map(t => ({ value: t, label: t, n: state.posts.filter(p => p.type === t).length }))} value={types} onChange={setTypes} />
         </div>
-        <Segment items={[{ value: 'all', label: 'All' }, { value: 'Published', label: 'Published', n: n('Published') }, { value: 'Scheduled', label: 'Scheduled', n: n('Scheduled') }, { value: 'Draft', label: 'Drafts', n: n('Draft') }, { value: 'Synced', label: 'Synced', n: n('Synced') }]} value={status} onChange={setStatus} />
+        <div style={{ maxWidth: '100%', overflowX: 'auto' }}><Segment items={[{ value: 'all', label: 'All' }, { value: 'Published', label: 'Published', n: n('Published') }, { value: 'Scheduled', label: 'Scheduled', n: n('Scheduled') }, { value: 'Draft', label: 'Drafts', n: n('Draft') }, { value: 'Synced', label: 'Synced', n: n('Synced') }]} value={status} onChange={setStatus} /></div>
       </div>
       <section className="card">
         {list.map(p => {
           const external = p.source !== 'Internal'
           return (
-            <div key={p.id} className="list-row clickable" onClick={() => !external && setParams({ edit: p.id })}>
+            <div key={p.id} className="list-row clickable wraps" onClick={() => !external && setParams({ edit: p.id })}>
               <div style={{ width: 72, flex: 'none' }}><Photo color={p.photos[0] ?? 'grey'} height={52} /></div>
               <div className="grow col" style={{ gap: 2, minWidth: 0 }}>
                 <span className="row" style={{ gap: 6 }}>{p.pinned && <Icon name="push_pin" size={16} color="var(--color-icon-accent)" />}<b className="t-small-m truncate">{p.title}</b></span>
                 <span className="t-caption c-secondary truncate">{p.body}</span>
                 <span className="t-caption c-tertiary">{external ? `${p.source} · synced ${ago(p.publishAt)} · ${p.externalLikes} likes` : `${p.type} · ${p.status === 'Scheduled' ? `goes live ${dmy(p.publishAt.slice(0, 10))} ${p.publishAt.slice(11, 16)}` : dmy(p.publishAt.slice(0, 10))} · ${p.likes.length} likes · ${p.comments.length} comments · ${p.audience}`}</span>
               </div>
-              <Badge tone={{ Published: 'success', Scheduled: 'warning', Draft: 'neutral', Synced: 'brand' }[p.status]} dot>{p.status}</Badge>
+              <span className="row-below post"><Badge tone={{ Published: 'success', Scheduled: 'warning', Draft: 'neutral', Synced: 'brand' }[p.status]} dot>{p.status}</Badge></span>
               <span onClick={ev => ev.stopPropagation()}><MoreMenu items={external
                 ? [{ label: `Open on ${p.source}`, icon: 'open_in_new', onClick: () => window.open('https://www.linkedin.com', '_blank') }, { label: p.pinned ? 'Unpin' : 'Pin to top', icon: 'push_pin', onClick: () => actions.togglePin(p.id) }, '-', { label: 'Hide from feed', icon: 'visibility_off', danger: true, onClick: () => setDel(p) }]
                 : [{ label: 'Edit', icon: 'edit', onClick: () => setParams({ edit: p.id }) }, { label: p.pinned ? 'Unpin' : 'Pin to top', icon: 'push_pin', onClick: () => actions.togglePin(p.id) },

@@ -23,9 +23,8 @@ export function NewLeaveDialog({ employeeId, byHr, onClose, initial }: { employe
   const [half, setHalf] = useState(false)
   const [note, setNote] = useState('')
   const e = state.employees.find(x => x.id === who)!
-  const policy = state.vacationPolicies.find(p => p.officeType === e.officeType)
   const days = half ? 0.5 : to >= from ? workingDays(from, to, e.country) : 0
-  const bal = balance(e, state.leaveRequests, policy)
+  const bal = balance(e, state.leaveRequests)
   const invalid = to < from || days === 0
   return (
     <Dialog title={byHr ? 'Add absence' : 'New request'} subtitle={byHr ? 'Added by HR as approved. The employee gets a notification.' : undefined} onClose={onClose}
@@ -53,10 +52,10 @@ export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; o
   const { state, actions } = usePortal()
   const r = state.leaveRequests.find(x => x.id === requestId)!
   const e = state.employees.find(x => x.id === r.employeeId)!
-  const { canApprove } = useSession()
+  const { canApprove, approverName } = useSession()
   const [decision, setDecision] = useState<'approve' | 'decline'>('approve')
   const [reason, setReason] = useState('')
-  const bal = balance(e, state.leaveRequests, state.vacationPolicies.find(p => p.officeType === e.officeType))
+  const bal = balance(e, state.leaveRequests)
   const rows: [string, string][] = [['Type', r.type], ['Dates', range(r.from, r.to)], ['Duration', `${r.days} working day${r.days === 1 ? '' : 's'}`],
     ...(r.type === 'Paid vacation' ? [['Balance after', `${r.status === 'pending' ? bal.left - r.days : bal.left} of ${bal.entitlement} days`] as [string, string]] : []), ['Requested', dmy(r.createdAt.slice(0, 10))], ...(r.note ? [['Note', r.note] as [string, string]] : [])]
   const submit = () => { actions.decideLeave(r.id, decision === 'approve' ? 'approved' : 'declined', decision === 'decline' ? reason : undefined); onClose() }
@@ -65,7 +64,7 @@ export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; o
       {!canApprove || r.status !== 'pending' ? null : decision === 'approve' ? <Button variant="primary" icon="check" onClick={submit}>Approve</Button> : <Button variant="danger" icon="close" disabled={!reason.trim()} onClick={submit}>Decline request</Button>}</>}>
       <div className="row"><Avatar text={initials(e)} /><div className="col gap-4"><b className="t-small-m">{fullName(e)}</b><span className="t-caption c-secondary">{e.position} · {e.officeType}</span></div></div>
       <div className="card">{rows.map(([k, v]) => <div key={k} className="list-row"><span className="t-small c-secondary" style={{ width: 140 }}>{k}</span><b className="t-small-m">{v}</b></div>)}</div>
-      {r.status === 'pending' && !canApprove ? <Alert tone="info" icon="hourglass_top" title="Waiting for Illya Tkachuk">Only Illya Tkachuk approves vacation requests and profile changes.</Alert>
+      {r.status === 'pending' && !canApprove ? <Alert tone="info" icon="hourglass_top" title={`Waiting for ${approverName}`}>Only {approverName} approves vacation requests and profile changes.</Alert>
       : r.status === 'pending' ? <>
         <div className="col"><span className="t-small-m">Decision</span>
           <Segment block items={[{ value: 'approve', label: 'Approve' }, { value: 'decline', label: 'Decline' }]} value={decision} onChange={setDecision} /></div>

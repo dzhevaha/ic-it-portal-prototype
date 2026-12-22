@@ -44,7 +44,7 @@ export function AdminMe() {
       <section className="card">
         {links.map(([i, l, to]) => <button key={to + l} className="list-row clickable" style={{ width: '100%', textAlign: 'left' }} onClick={() => nav(to)}><Icon name={i} color="var(--color-icon-brand)" /><span className="t-body grow">{l}</span><Icon name="chevron_right" /></button>)}
       </section>
- <section className="card"><button className="list-row clickable" style={{ width: '100%', textAlign: 'left' }} onClick={() => setAdminUser(canApprove ? CURRENT_HR_ID : APPROVER_ID)}><Icon name="swap_horiz" color="var(--color-icon-brand)" /><span className="t-body grow">{canApprove ? 'Demo: sign in as Nataliia (HR)' : 'Demo: sign in as Illya (approver)'}</span><Icon name="chevron_right" /></button></section>
+      <section className="card"><button className="list-row clickable" style={{ width: '100%', textAlign: 'left' }} onClick={() => setAdminUser(canApprove ? CURRENT_HR_ID : APPROVER_ID)}><Icon name="swap_horiz" color="var(--color-icon-brand)" /><span className="t-body grow">{canApprove ? 'Demo: sign in as Nataliia (HR)' : 'Demo: sign in as Illya (approver)'}</span><Icon name="chevron_right" /></button></section>
       <Button variant="ghost" icon="logout" onClick={() => alert('Signed out (demo)')}>Sign out</Button>
     </div>
   )

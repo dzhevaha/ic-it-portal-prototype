@@ -20,7 +20,7 @@ export function MeDashboard() {
   const nav = useNavigate()
   const me = state.employees.find(e => e.id === ME)!
   const c = completeness(me, state.documents, state.documentRules[me.officeType])
-  const b = balance(me, state.leaveRequests, state.vacationPolicies.find(p => p.officeType === me.officeType))
+  const b = balance(me, state.leaveRequests)
   const [leave, setLeave] = useState(false)
   const [out, setOut] = useState(false)
   const [bdays, setBdays] = useState(false)

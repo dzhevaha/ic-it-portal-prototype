@@ -1,5 +1,7 @@
 # IC-IT Portal: front-end prototype (iteration 1)
 
+> **Developers: start with [docs/HANDOFF.md](docs/HANDOFF.md).** It lists what is real, what is mocked and the steps to staging.
+
 This is the working front end of the internal HR portal, built from the Figma file **ic-it portal (work)** (pages *v2 · Employee*, *v2 · Admin / HR*, *Components*, *Foundations*). The app has no backend. All data is mock data in the browser, so the flows can be tested end to end and the code can go straight to implementation.
 
 - **Live:** https://dzhevaha.github.io/ic-it-portal-prototype/
@@ -12,7 +14,7 @@ This is the working front end of the internal HR portal, built from the Figma fi
 - **Reset:** your changes are saved in localStorage. To start over, use Settings → *Reset demo data*.
 
 ```bash
-npm install
+npm ci           # Node 22.12 or newer
 npm run dev      # http://localhost:5175
 npm run build    # type-check + production build to dist/
 npm run deploy   # build and publish dist/ to the gh-pages branch (GitHub Pages)
@@ -21,9 +23,10 @@ npm run deploy   # build and publish dist/ to the gh-pages branch (GitHub Pages)
 ## Structure
 
 ```
+docs/                      HANDOFF.md (start here), API.md
 src/
   types.ts                 domain model (what the API should return)
-  data/seed.ts             mock data: employees, documents, requests, posts, rules, holidays
+  data/seed.ts             mock data: employees, documents, requests, posts, assets, rules, holidays
   store/PortalStore.tsx    state + ALL mutations as named actions (= future API calls)
   lib/
     selectors.ts           business rules: missing fields/docs, completeness %, vacation balance
@@ -57,11 +60,11 @@ src/
 | `/admin/employees?office=External&incomplete=1&upload=1` | Employees: All / Internal / External, search, department and employment filters, incomplete-only toggle |
 | `/admin/employees/new` | Add employee (2 steps) |
 | `/admin/employees/archive` | Archive and restore |
-| `/admin/employees/:id/(documents\|vacation\|history)` | Employee: Profile (Save, change requests), Documents, Vacation, History |
+| `/admin/employees/:id/(documents\|vacation\|assets\|history)` | Employee: Profile (Save, change requests), Documents, Vacation, IT Assets, History |
 | `/admin/vacation`, `/requests`, `/balances` | Team calendar (month timeline, holidays), requests, balances |
 | `/admin/news?new=1\|edit=:id` | News & posts with the editor drawer |
 | `/admin/assets` | IT Assets: company equipment (device type, model, price, purchase date, assigned to); also a tab on the employee page and a card on My profile (without *Assigned to*) |
-| `/admin/settings/(departments\|vacation\|roles\|integrations)` | Document rules, departments, policies, roles, integrations |
+| `/admin/settings/(departments\|roles\|integrations)` | Document rules, departments, roles, integrations |
 | `/me` | Employee dashboard |
 | `/me/news`, `/me/news/:id` | News, post with comments and photo viewer |
 | `/me/vacation?r=:id` | My vacation, request details, declined reason |
@@ -80,36 +83,13 @@ On screens narrower than 768px the sidebar is replaced by a mobile header and a 
 
 ## API contract
 
-Components never change data directly. Every mutation is one method in `src/store/PortalStore.tsx` (`createActions`). To connect the backend, implement these methods as API calls; the rest of the UI stays the same. Suggested endpoints:
-
-| Action | Endpoint | Notes |
-|---|---|---|
-| `createLeave(data, byHr)` | `POST /leave-requests` | backend calculates `days`; HR-created = approved |
-| `decideLeave(id, decision, comment)` | `POST /leave-requests/:id/decision` | comment required for `declined` |
-| `cancelLeave(id)` / `deleteLeave(id)` | `POST /leave-requests/:id/cancel` / `DELETE /leave-requests/:id` | |
-| `updateEmployee(id, patch)` | `PATCH /employees/:id` | HR only, applied immediately, written to history |
-| `submitProfileChanges(employeeId, changes)` | `POST /employees/:id/profile-changes` | employee; replaces own pending change of the same field |
-| `decideProfileChanges(ids, decision, comment)` | `POST /profile-changes/decision` | approve applies values; reject requires comment |
-| `uploadDocument(data, by)` | `POST /employees/:id/documents` (multipart) | employee → `review`, HR → `approved` |
-| `decideDocument(id, decision, opts)` | `POST /documents/:id/decision` | `{ comment, requestNew, dueDate }` |
-| `requestDocument(id, opts)` | `POST /documents/:id/request` | `{ dueDate, message }` → e-mail + notification |
-| `deleteDocument(id)` | `DELETE /documents/:id` | required doc becomes `missing` again |
-| `sendReminder(ids, message)` | `POST /reminders` | |
-| `archiveEmployee` / `restoreEmployee` / `addEmployee` | `POST /employees/:id/archive` / `…/restore` / `POST /employees` | new employee gets the required checklist from rules |
-| `savePost` / `deletePost` / `togglePin` | `PUT /posts/:id`, `POST /posts`, `DELETE /posts/:id` | `status`: Published / Scheduled / Draft |
-| `toggleLike` / `addComment` | `POST /posts/:id/like`, `POST /posts/:id/comments` | |
-| `markRead` / `markAllRead` | `POST /notifications/:id/read`, `POST /notifications/read-all` | |
-| `setRule`, `saveDepartment`, `deleteDepartment`, `setRoles`, `savePolicy`, `setIntegration` | `/settings/*` | admin only |
-
-Notifications and history entries are created inside the actions. On the backend they belong in the same transaction as the change.
-
-Business rules that must also live on the backend are in `src/lib/selectors.ts` (`missingFields`, `missingDocs`, `completeness`, `balance`) and `src/lib/date.ts` (`workingDays`).
+Components never change data directly: every change is one method of `createActions` in `src/store/PortalStore.tsx`. Endpoints, access and rules are in **[docs/API.md](docs/API.md)**.
 
 ## Design system
 
 - Tokens in `src/styles/tokens.css` use the Figma variable names (`--color-bg-brand`, `--space-16`, …). Text styles are classes: `.t-display`, `.t-h1…h3`, `.t-body`, `.t-small`, `.t-caption`, `.t-label` (mono uppercase), `.t-number`.
 - Fonts are Geologica and IBM Plex Mono (Google Fonts). Icons are Material Icons (filled) via the icon font. The absence icons are: vacation `flight`, sick leave `medical_services`, unpaid `event_busy`.
-- Dark theme: `:root[data-theme='dark']` in `tokens.css` overrides the same color tokens, so components need no changes; use tokens, not hex values. Desktop: sun/moon toggle in the header. Mobile: Light / Dark / System in personal Settings (employee: Me → Settings; HR: Me → Theme & notifications) (`src/lib/theme.ts`, stored in localStorage `icit-theme`; an inline script in `index.html` applies it before first paint). The Figma file has light only.
+- Dark theme: `:root[data-theme='dark']` in `tokens.css` overrides the same color tokens, so components need no changes; use tokens, not hex values. Desktop: sun/moon toggle in the header. Mobile: Light / Dark / System in personal Settings (employee: Me → Settings; HR: Me → Theme & notifications) (`src/lib/theme.ts`, stored in localStorage `icit-theme`; an inline script in `index.html` applies it before first paint). In Figma it is the *Dark* mode of the variable collection in the library file.
 - Every component in `components/ui` corresponds to a component on the Figma page *Components* and has the same states (field: default / focus / missing / error / disabled; badge tones; button variants).
 
 ## Not in this iteration

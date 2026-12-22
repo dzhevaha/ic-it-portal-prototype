@@ -16,7 +16,7 @@ interface Item { key: string; group: string; icon: string; tone: 'brand' | 'acce
 
 function useInboxItems() {
   const { state, actions } = usePortal()
-  const { canApprove } = useSession()
+  const { canApprove, approverName } = useSession()
   const nav = useNavigate()
   const [review, setReview] = useState<string | null>(null)
   const [remind, setRemind] = useState<string[] | null>(null)
@@ -26,7 +26,7 @@ function useInboxItems() {
   for (const id of changeOwners) {
     const e = state.employees.find(x => x.id === id)!; const list = state.profileChanges.filter(c => c.employeeId === id && c.status === 'pending')
     items.push({ key: 'pc' + id, group: 'reviews', icon: 'edit', tone: 'brand', title: `${fullName(e)} requested profile changes`, meta: `${list.map(c => c.label).join(', ')} · ${ago(list[0].createdAt)}`,
-      actions: canApprove ? <><Button size="s" onClick={() => nav(`/admin/employees/${id}`)}>Review</Button><Button size="s" variant="primary" onClick={() => actions.decideProfileChanges(list.map(c => c.id), 'approved')}>Approve</Button></> : <span className="t-caption c-secondary" style={{ whiteSpace: 'nowrap' }}>Waiting for Illya Tkachuk</span>, onOpen: () => nav(`/admin/employees/${id}`) })
+      actions: canApprove ? <><Button size="s" onClick={() => nav(`/admin/employees/${id}`)}>Review</Button><Button size="s" variant="primary" onClick={() => actions.decideProfileChanges(list.map(c => c.id), 'approved')}>Approve</Button></> : <span className="t-caption c-secondary" style={{ whiteSpace: 'nowrap' }}>Waiting for {approverName}</span>, onOpen: () => nav(`/admin/employees/${id}`) })
   }
   for (const d of state.documents.filter(x => x.status === 'review')) {
     const e = state.employees.find(x => x.id === d.employeeId)!
@@ -36,7 +36,7 @@ function useInboxItems() {
   for (const r of state.leaveRequests.filter(x => x.status === 'pending')) {
     const e = state.employees.find(x => x.id === r.employeeId)!
     items.push({ key: 'lr' + r.id, group: 'approvals', icon: leaveIcon(r.type), tone: 'brand', title: `${fullName(e)} requests ${r.type}`, meta: `${range(r.from, r.to, false)} · ${r.days} day${r.days === 1 ? '' : 's'}`,
-      actions: canApprove ? <><Button size="s" onClick={() => setReview(r.id)}>Decline</Button><Button size="s" variant="primary" onClick={() => actions.decideLeave(r.id, 'approved')}>Approve</Button></> : <span className="t-caption c-secondary" style={{ whiteSpace: 'nowrap' }}>Waiting for Illya Tkachuk</span>, onOpen: () => setReview(r.id) })
+      actions: canApprove ? <><Button size="s" onClick={() => setReview(r.id)}>Decline</Button><Button size="s" variant="primary" onClick={() => actions.decideLeave(r.id, 'approved')}>Approve</Button></> : <span className="t-caption c-secondary" style={{ whiteSpace: 'nowrap' }}>Waiting for {approverName}</span>, onOpen: () => setReview(r.id) })
   }
   for (const e of state.employees.filter(x => x.status === 'active')) {
     const c = completeness(e, state.documents, state.documentRules[e.officeType])

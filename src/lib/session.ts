@@ -8,6 +8,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { APPROVER_ID, CURRENT_EMPLOYEE_ID, CURRENT_HR_ID } from '../data/seed'
 import { usePortal } from '../store/PortalStore'
+import { fullName } from './selectors'
 
 export type Mode = 'admin' | 'me'
 
@@ -28,7 +29,8 @@ export function useSession() {
   const inbox = mode === 'admin' ? 'hr' : userId
   /** Vacation requests and profile changes are approved by Illya Tkachuk only. */
   const canApprove = mode === 'admin' && userId === APPROVER_ID
-  return { mode, userId, user, inbox, canApprove, base: mode === 'admin' ? '/admin' : '/me' }
+  const approverName = fullName(state.employees.find(e => e.id === APPROVER_ID))
+  return { mode, userId, user, inbox, canApprove, approverName, base: mode === 'admin' ? '/admin' : '/me' }
 }
 
 const query = '(max-width: 767px)'

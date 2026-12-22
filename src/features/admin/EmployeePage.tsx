@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
 import type { Asset, Employee, EmployeeDocument, Role } from '../../types'
-import { balance, completeness, countDays, fullName, initials, missingFields } from '../../lib/selectors'
-import { ago, diffDays, dmy, tenure, today } from '../../lib/date'
+import { completeness, fullName, initials, missingFields } from '../../lib/selectors'
+import { ago, dmy, tenure, today } from '../../lib/date'
 import { Alert, Avatar, Badge, Button, Card, Empty, Icon, IconButton } from '../../components/ui/basics'
 import { Checkbox, Radio, SelectField, TextField } from '../../components/ui/forms'
 import { MoreMenu, Tabs } from '../../components/ui/navigation'
@@ -128,7 +128,7 @@ function MissingBanner({ e, fields, docs }: { e: Employee; fields: string[]; doc
 /* ------------------------------ Profile ------------------------------ */
 function ChangeRequestCard({ e }: { e: Employee }) {
   const { state, actions } = usePortal()
-  const { canApprove } = useSession()
+  const { canApprove, approverName } = useSession()
   const [reject, setReject] = useState<string[] | null>(null)
   const pending = state.profileChanges.filter(c => c.employeeId === e.id && c.status === 'pending')
   if (!pending.length) return null
@@ -140,14 +140,14 @@ function ChangeRequestCard({ e }: { e: Employee }) {
         {canApprove ? <>
           <Button size="s" onClick={() => setReject(pending.map(c => c.id))}>Reject</Button>
           <Button size="s" variant="primary" icon="check" onClick={() => actions.decideProfileChanges(pending.map(c => c.id), 'approved')}>Approve all</Button>
-        </> : <Badge tone="warning" dot>Waiting for Illya Tkachuk</Badge>}
+        </> : <Badge tone="warning" dot>Waiting for {approverName}</Badge>}
       </div>
       <div className="card" style={{ background: 'var(--color-bg-subtle)' }}>
         {pending.map(c => (
           <div key={c.id} className="list-row" style={{ flexWrap: 'wrap' }}>
             <span className="t-small c-secondary" style={{ width: 150 }}>{c.label}</span>
             <span className="t-small c-tertiary" style={{ textDecoration: 'line-through' }}>{c.oldValue || '—'}</span><Icon name="arrow_forward" size={16} />
-            <b className="t-small-m grow">{c.newValue}</b>
+            <b className="t-small-m grow">{c.newValue}{c.note && <span className="t-caption c-secondary" style={{ display: 'block', fontWeight: 400 }}>{c.note}</span>}</b>
             {canApprove && <IconButton icon="close" label="Reject this change" onClick={() => setReject([c.id])} />}
             {canApprove && <IconButton icon="check" label="Approve this change" onClick={() => actions.decideProfileChanges([c.id], 'approved')} />}
           </div>

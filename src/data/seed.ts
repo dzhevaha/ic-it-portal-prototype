@@ -1,10 +1,10 @@
 /**
  * Demo data. All people are fictional. Mirrors the data used in the Figma mockups (v2).
- * Replace with API calls (see src/api/client.ts) when the backend is ready.
+ * Replace with API calls (see docs/API.md) when the backend is ready.
  */
 import type {
   Asset, Department, DocumentRule, Employee, EmployeeDocument, HistoryEvent, Integration, LeaveRequest,
-  Notification, OfficeType, Post, ProfileChange, VacationPolicy,
+  Notification, OfficeType, Post, ProfileChange,
 } from '../types'
 
 /** The mockups are drawn for Friday 27 November 2026; the demo keeps that date as "today". */
@@ -202,11 +202,8 @@ export const history: HistoryEvent[] = [
   { id: 'h8', employeeId: 'e1', text: 'Hired · Project-based · Kyiv', by: 'Nataliia Ukho', at: '2021-03-01T10:00:00', kind: 'job' },
 ]
 
-export const vacationPolicies: VacationPolicy[] = [
-  // Iteration 1: one rule for everybody (30 days), not editable in Settings.
-  { officeType: 'Internal', daysPerYear: 30, carryOver: 0, carryOverExpires: '', approver: 'Manager', types: { 'Paid vacation': true, 'Sick leave': true, 'Unpaid leave': true, 'Half days': true } },
-  { officeType: 'External', daysPerYear: 30, carryOver: 0, carryOverExpires: '', approver: 'Manager', types: { 'Paid vacation': true, 'Sick leave': true, 'Unpaid leave': true, 'Half days': true } },
-]
+/** Iteration 1: one rule for everybody, no carry-over, not editable in Settings. */
+export const VACATION_DAYS_PER_YEAR = 30
 
 export const ASSET_TYPES = ['Laptop', 'PC', 'Mouse', 'Keyboard', 'Monitor', 'Server', 'Mobile Phone', 'Backup Station', 'Portable Power Station'] as const
 

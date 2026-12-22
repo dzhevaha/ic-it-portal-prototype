@@ -1,6 +1,6 @@
 /** Pure functions that derive UI data from the store state. Keep business rules here, not in components. */
-import type { Employee, EmployeeDocument, LeaveRequest, VacationPolicy } from '../types'
-import type { Rule } from '../data/seed'
+import type { Employee, EmployeeDocument, LeaveRequest } from '../types'
+import { VACATION_DAYS_PER_YEAR, type Rule } from '../data/seed'
 import { today } from './date'
 
 export const fullName = (e?: Pick<Employee, 'firstName' | 'lastName'>) => (e ? `${e.firstName} ${e.lastName}` : '—')
@@ -36,13 +36,12 @@ export function completeness(e: Employee, docs: EmployeeDocument[], rules: Rule[
 }
 
 /** Paid vacation this year. `left` counts approved days only (pending requests are not deducted until approved). */
-export function balance(e: Employee, requests: LeaveRequest[], policy?: VacationPolicy) {
+export function balance(e: Employee, requests: LeaveRequest[]) {
   const year = today().slice(0, 4)
   const mine = requests.filter(r => r.employeeId === e.id && r.type === 'Paid vacation' && r.from.startsWith(year))
   const used = mine.filter(r => r.status === 'approved').reduce((a, r) => a + r.days, 0)
-  const planned = mine.filter(r => r.status === 'pending').reduce((a, r) => a + r.days, 0)
-  const entitlement = policy?.daysPerYear ?? 30
-  return { entitlement, carried: 0, used, planned, left: entitlement - used }
+  const entitlement = VACATION_DAYS_PER_YEAR
+  return { entitlement, used, left: entitlement - used }
 }
 
 export const countDays = (requests: LeaveRequest[], employeeId: string, type: LeaveRequest['type']) =>

@@ -1,6 +1,6 @@
 /**
  * Domain model of the IC-IT portal.
- * These types describe what the backend API is expected to return (see src/api/README in the root README).
+ * These types describe what the backend API is expected to return (see docs/API.md).
  */
 
 export type ID = string
@@ -96,14 +96,19 @@ export interface LeaveRequest {
   createdBy: ID
 }
 
-/** One field an employee asked to change; HR approves or rejects each field. */
+/** One field an employee asked to change; the approver (Illya Tkachuk) approves or rejects each field. */
 export interface ProfileChange {
   id: ID
   employeeId: ID
   field: keyof Employee
   label: string
   oldValue: string
+  /** What people read, e.g. "Marketing". */
   newValue: string
+  /** What is written to the employee record when it differs from newValue, e.g. the department id. */
+  value?: string
+  /** Employee's comment for the approver. */
+  note?: string
   status: 'pending' | 'approved' | 'rejected'
   comment?: string
   createdAt: ISODateTime
@@ -148,15 +153,6 @@ export interface HistoryEvent { id: ID; employeeId: ID; text: string; by: string
 export interface Department { id: ID; name: string; headId?: ID }
 
 export interface DocumentRule { item: string; kind: 'Document' | 'Field'; required: boolean; expiryCheck: boolean }
-
-export interface VacationPolicy {
-  officeType: OfficeType
-  daysPerYear: number
-  carryOver: number
-  carryOverExpires: string
-  approver: 'HR' | 'Manager'
-  types: Record<LeaveType | 'Half days', boolean>
-}
 
 export type AssetType = 'Laptop' | 'PC' | 'Mouse' | 'Keyboard' | 'Monitor' | 'Server' | 'Mobile Phone' | 'Backup Station' | 'Portable Power Station'
 

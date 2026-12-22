@@ -2,14 +2,14 @@
  * Client-side store for the prototype.
  *
  * Every mutation is a named action (approveLeave, rejectDocument, …). In production each action becomes one API call
- * (see README → "API contract"); components never change state directly, so swapping the implementation is local to this file.
+ * (see docs/API.md); components never change state directly, so swapping the implementation is local to this file.
  * State is persisted to localStorage so the demo survives reloads; "Reset demo data" in Settings restores the seed.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as seed from '../data/seed'
 import type {
   Asset, Department, Employee, EmployeeDocument, HistoryEvent, Integration, LeaveRequest, LeaveType, Notification,
-  OfficeType, Post, ProfileChange, Role, Toast, VacationPolicy,
+  OfficeType, Post, ProfileChange, Role, Toast,
 } from '../types'
 import { fullName } from '../lib/selectors'
 import { dmy, nowISO, range, workingDays } from '../lib/date'
@@ -24,16 +24,15 @@ export interface PortalState {
   history: HistoryEvent[]
   departments: Department[]
   documentRules: typeof seed.documentRules
-  vacationPolicies: VacationPolicy[]
   integrations: Integration[]
   assets: Asset[]
 }
 
-const STORAGE_KEY = 'icit-portal-demo-v5'
+const STORAGE_KEY = 'icit-portal-demo-v6'
 const initialState = (): PortalState => structuredClone({
   employees: seed.employees, documents: seed.documents, leaveRequests: seed.leaveRequests, profileChanges: seed.profileChanges,
   posts: seed.posts, notifications: seed.notifications, history: seed.history, departments: seed.departments,
-  documentRules: seed.documentRules, vacationPolicies: seed.vacationPolicies, integrations: seed.integrations, assets: seed.assets,
+  documentRules: seed.documentRules, integrations: seed.integrations, assets: seed.assets,
 })
 const load = (): PortalState => {
   try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return { ...initialState(), ...JSON.parse(raw) } } catch { /* ignore */ }
@@ -93,7 +92,7 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
       toast('Changes saved')
     },
     /** Employee edits — go to the approver (Illya Tkachuk) first. */
-    submitProfileChanges(employeeId: string, changes: { field: keyof Employee; label: string; oldValue: string; newValue: string }[]) {
+    submitProfileChanges(employeeId: string, changes: { field: keyof Employee; label: string; oldValue: string; newValue: string; value?: string; note?: string }[]) {
       if (!changes.length) return
       const e = emp(employeeId)
       set(s => notify({ ...s, profileChanges: [...s.profileChanges.filter(c => !(c.employeeId === employeeId && c.status === 'pending' && changes.some(x => x.field === c.field))),
@@ -107,7 +106,7 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
       set(s => {
         let n: PortalState = { ...s, profileChanges: s.profileChanges.map(c => ids.includes(c.id) ? { ...c, status: decision, comment } : c) }
         if (decision === 'approved') {
-          const patch = Object.fromEntries(list.map(c => [c.field, c.newValue]))
+          const patch = Object.fromEntries(list.map(c => [c.field, c.value ?? c.newValue]))
           n = { ...n, employees: n.employees.map(x => x.id === e.id ? { ...x, ...patch } : x) }
           for (const c of list) n = log(n, e.id, `${c.label}: ${c.oldValue} → ${c.newValue}`, approverName(), 'personal')
         }

@@ -1,8 +1,12 @@
 {
-  "name": "app",
+  "name": "ic-it-portal",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "IC-IT HR portal: working front-end prototype for hand-off",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

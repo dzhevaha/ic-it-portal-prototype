@@ -202,8 +202,7 @@ function Bell() {
 
 function QuickAdd() {
   const nav = useNavigate()
-  const { mode, userId } = useSession()
-  const [leave, setLeave] = useState(false)
+  const { mode } = useSession()
   // Employee: no header button. Vacation is requested from the "My vacation" card and the Vacation page (mobile: the + button).
   if (mode === 'me') return null
   return (

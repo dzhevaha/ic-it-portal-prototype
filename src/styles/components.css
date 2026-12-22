@@ -62,7 +62,14 @@
 .card + .card { margin-top: 0; }
 .list-row { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) var(--space-16); border-top: 1px solid var(--color-border-default); }
 .list-row:first-child { border-top: 0; }
+button.list-row { border-width: 1px 0 0; background: transparent; color: inherit; }
 .list-row.clickable { cursor: pointer; }
+/* Second line of a row on mobile: buttons or status under the text instead of squeezing it. */
+@media (max-width: 767px) {
+  .list-row.wraps { flex-wrap: wrap; }
+  .list-row > .row-below { order: 3; flex: 0 0 100%; padding-left: 48px; }
+  .list-row > .row-below.post { padding-left: 84px; }
+}
 .list-row.clickable:hover { background: var(--color-bg-subtle); }
 
 /* ===== Form fields ===== */

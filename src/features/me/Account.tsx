@@ -4,14 +4,14 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
 import { APPROVER_ID, CURRENT_EMPLOYEE_ID } from '../../data/seed'
 import type { Employee, EmployeeDocument, LeaveRequest } from '../../types'
-import { balance, completeness, countDays, fullName, initials, leaveIcon, missingFields, statusLabel, statusTone } from '../../lib/selectors'
+import { balance, completeness, fullName, initials, leaveIcon, missingFields, statusLabel, statusTone } from '../../lib/selectors'
 import { ago, dmy, range, today } from '../../lib/date'
 import { Alert, Avatar, Badge, Button, Card, Empty, Icon } from '../../components/ui/basics'
 import { SelectField, TextArea, TextField, Toggle } from '../../components/ui/forms'
 import { Segment } from '../../components/ui/navigation'
 import { Dialog, Drawer } from '../../components/ui/overlays'
 import { ConfirmDialog, NewLeaveDialog, UploadDialog } from '../shared/dialogs'
-import { CommentCard, DocumentRow, LeaveRow, PageHeader, Stat, VacationStats } from '../shared/parts'
+import { CommentCard, DocumentRow, LeaveRow, PageHeader, VacationStats } from '../shared/parts'
 import { useIsMobile, useSession } from '../../lib/session'
 import { ModeSwitch } from '../../components/layout/AppShell'
 import { ThemeCard } from '../shared/ThemeCard'
@@ -29,7 +29,7 @@ export function MeVacation() {
   const [cancel, setCancel] = useState<LeaveRequest | null>(null)
   const [filter, setFilter] = useState<'upcoming' | 'past' | 'all'>('upcoming')
   const open = state.leaveRequests.find(r => r.id === params.get('r'))
-  const b = balance(me, state.leaveRequests, state.vacationPolicies.find(p => p.officeType === me.officeType))
+  const b = balance(me, state.leaveRequests)
   const mine = state.leaveRequests.filter(r => r.employeeId === ME)
   const list = mine.filter(r => filter === 'all' || (filter === 'upcoming' ? r.to >= today() : r.to < today())).sort((a, c) => (filter === 'upcoming' ? a.from.localeCompare(c.from) : c.from.localeCompare(a.from)))
   const declined = mine.filter(r => r.status === 'declined' && r.to >= today())
@@ -152,17 +152,28 @@ function MyAssets() {
 }
 
 function HrChangeDialog({ onClose, options }: { onClose: () => void; options: [string, string][] }) {
-  const { actions } = usePortal()
+  const { state, actions } = usePortal()
   const [field, setField] = useState(options[0][0])
   const [value, setValue] = useState('')
   const [why, setWhy] = useState('')
+  const { approverName } = useSession()
   const current = options.find(o => o[0] === field)?.[1] ?? ''
+  // Fields that store an id or a fixed value are chosen from a list, so the approved change writes a valid value.
+  const choices: Record<string, { value: string; label: string }[]> = {
+    Department: state.departments.map(d => ({ value: d.id, label: d.name })),
+    Manager: state.employees.filter(e => e.status === 'active' && e.id !== ME).map(e => ({ value: e.id, label: fullName(e) })),
+    'Office type': ['Internal', 'External'].map(v => ({ value: v, label: v })),
+    Employment: ['Full-time', 'Part-time', 'Project-based'].map(v => ({ value: v, label: v })),
+  }
+  const list = choices[field]
+  const shown = list?.find(o => o.value === value)?.label ?? (field === 'Work from' ? dmy(value) : value.trim())
   const keyOf: Record<string, keyof Employee> = { Position: 'position', Department: 'departmentId', Manager: 'managerId', 'Office type': 'officeType', Employment: 'employment', 'Work from': 'workFrom', 'Work e-mail': 'email', Extension: 'extension', Passport: 'passport', 'Residence permit': 'residencePermit' }
   return (
-    <Dialog title="Request change to HR data" subtitle="HR reviews the request and updates the profile, or replies with a comment." onClose={onClose}
-      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" icon="send" disabled={!value.trim()} onClick={() => { actions.submitProfileChanges(ME, [{ field: keyOf[field], label: field, oldValue: current, newValue: why ? `${value} (${why})` : value }]); onClose() }}>Send request</Button></>}>
-      <SelectField label="What should change" value={field} onChange={ev => setField(ev.target.value)} options={options.map(o => o[0])} help={`Now: ${current}`} />
-      <TextField label="New value *" value={value} onChange={ev => setValue(ev.target.value)} autoFocus />
+    <Dialog title="Request change to HR data" subtitle={`${approverName} approves the change or replies with a comment.`} onClose={onClose}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" icon="send" disabled={!value.trim()} onClick={() => { actions.submitProfileChanges(ME, [{ field: keyOf[field], label: field, oldValue: current, newValue: shown, value: value.trim(), note: why.trim() || undefined }]); onClose() }}>Send request</Button></>}>
+      <SelectField label="What should change" value={field} onChange={ev => { setField(ev.target.value); setValue('') }} options={options.map(o => o[0])} help={`Now: ${current}`} />
+      {list ? <SelectField label="New value *" value={value} onChange={ev => setValue(ev.target.value)} options={[{ value: '', label: 'Choose' }, ...list.filter(o => o.label !== current)]} />
+        : <TextField label="New value *" type={field === 'Work from' ? 'date' : undefined} value={value} onChange={ev => setValue(ev.target.value)} autoFocus />}
       <TextArea label="Comment (optional)" value={why} onChange={ev => setWhy(ev.target.value)} placeholder="e.g. New passport issued on 12.11.2026" />
     </Dialog>
   )
