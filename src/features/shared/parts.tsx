@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
 import type { EmployeeDocument, LeaveRequest, Post } from '../../types'
-import { balance, countDays, fullName, initials, leaveIcon, statusLabel, statusTone } from '../../lib/selectors'
+import { balance, countDays, fullName, initials, leaveIcon, statusLabel, statusTone, thisYear } from '../../lib/selectors'
 import { ago, dmy, range, today } from '../../lib/date'
 import { PreviewDialog } from './preview'
 import { Avatar, Badge, Button, Icon, IconButton, Photo } from '../../components/ui/basics'
@@ -32,18 +32,29 @@ export function Stat({ label, value, sub, icon, warn, onClick }: { label: string
   )
 }
 
-/** Vacation widgets — the same four cards in the employee's Vacation page and on the employee page in admin. */
-export function VacationStats({ employeeId }: { employeeId: string }) {
+/** Vacation widgets for one year — the same four cards in the employee's Vacation page and on the employee page in admin. */
+export function VacationStats({ employeeId, year = thisYear() }: { employeeId: string; year?: string }) {
   const { state } = usePortal()
   const e = state.employees.find(x => x.id === employeeId)!
-  const b = balance(e, state.leaveRequests)
-  const year = today().slice(0, 4)
+  const b = balance(e, state.leaveRequests, year)
   return (
     <div className="stats" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
-      <Stat label={`Paid vacation ${year}`} value={b.entitlement - b.used} sub={`days left of ${b.entitlement}`} icon="flight" />
+      <Stat label={`Paid vacation ${year}`} value={b.left} sub={year < thisYear() ? `days not used of ${b.entitlement}` : `days left of ${b.entitlement}`} icon="flight" />
       <Stat label="Used" value={b.used} sub="paid vacation days" icon="event_available" />
-      <Stat label="Sick leave" value={countDays(state.leaveRequests, e.id, 'Sick leave')} sub={`days in ${year}`} icon="medical_services" />
-      <Stat label="Unpaid leave" value={countDays(state.leaveRequests, e.id, 'Unpaid leave')} sub={`days in ${year}`} icon="event_busy" />
+      <Stat label="Sick leave" value={countDays(state.leaveRequests, e.id, 'Sick leave', year)} sub={`days in ${year}`} icon="medical_services" />
+      <Stat label="Unpaid leave" value={countDays(state.leaveRequests, e.id, 'Unpaid leave', year)} sub={`days in ${year}`} icon="event_busy" />
+    </div>
+  )
+}
+
+/** ‹ 2026 › — same control as the month switcher of the team calendar. */
+export function YearSwitch({ value, first, last, onChange }: { value: string; first: string; last: string; onChange: (year: string) => void }) {
+  return (
+    <div className="row" role="group" aria-label="Year">
+      <IconButton icon="chevron_left" label="Previous year" disabled={value <= first} onClick={() => onChange(String(Number(value) - 1))} />
+      <b className="t-body-m" aria-live="polite" style={{ minWidth: 56, textAlign: 'center' }}>{value}</b>
+      <IconButton icon="chevron_right" label="Next year" disabled={value >= last} onClick={() => onChange(String(Number(value) + 1))} />
+      {value !== thisYear() && <Button size="s" onClick={() => onChange(thisYear())}>Current year</Button>}
     </div>
   )
 }

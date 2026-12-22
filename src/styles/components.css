@@ -25,6 +25,7 @@
 .icon-btn { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-md);
   border: 1px solid var(--color-border-default); background: var(--color-bg-surface); padding: 0; }
 .icon-btn:hover { background: var(--color-bg-subtle); }
+.icon-btn:disabled { opacity: .4; cursor: default; background: transparent; }
 .icon-btn.plain { border-color: transparent; background: transparent; }
 .icon-btn.danger .icon { color: var(--color-icon-danger); }
 /* Text-style actions (Clear filters, back links…): no underline, a light grey pill on hover like ghost buttons.

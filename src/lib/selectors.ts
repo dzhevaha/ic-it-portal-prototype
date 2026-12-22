@@ -36,16 +36,25 @@ export function completeness(e: Employee, docs: EmployeeDocument[], rules: Rule[
 }
 
 /** Paid vacation this year. `left` counts approved days only (pending requests are not deducted until approved). */
-export function balance(e: Employee, requests: LeaveRequest[]) {
-  const year = today().slice(0, 4)
+/** The current year, "2026". */
+export const thisYear = () => today().slice(0, 4)
+
+/** Paid vacation balance for one calendar year. A request belongs to the year it starts in. */
+export function balance(e: Employee, requests: LeaveRequest[], year = thisYear()) {
   const mine = requests.filter(r => r.employeeId === e.id && r.type === 'Paid vacation' && r.from.startsWith(year))
   const used = mine.filter(r => r.status === 'approved').reduce((a, r) => a + r.days, 0)
   const entitlement = VACATION_DAYS_PER_YEAR
   return { entitlement, used, left: entitlement - used }
 }
 
-export const countDays = (requests: LeaveRequest[], employeeId: string, type: LeaveRequest['type']) =>
-  requests.filter(r => r.employeeId === employeeId && r.type === type && r.status === 'approved' && r.from.startsWith(today().slice(0, 4))).reduce((a, r) => a + r.days, 0)
+export const countDays = (requests: LeaveRequest[], employeeId: string, type: LeaveRequest['type'], year = thisYear()) =>
+  requests.filter(r => r.employeeId === employeeId && r.type === type && r.status === 'approved' && r.from.startsWith(year)).reduce((a, r) => a + r.days, 0)
+
+/** Years to choose from: from the first working year (or the first request) to the current year, later if something is already planned. */
+export function leaveYears(e: Employee, requests: LeaveRequest[]) {
+  const years = [thisYear(), e.workFrom.slice(0, 4), ...requests.filter(r => r.employeeId === e.id).map(r => r.from.slice(0, 4))].filter(Boolean).sort()
+  return { first: years[0], last: years[years.length - 1] }
+}
 
 /** Is the employee absent on a date (approved leave, any type)? */
 export const absenceOn = (requests: LeaveRequest[], employeeId: string, date: string) =>

@@ -99,7 +99,8 @@ There are no automated tests. Start with the rules in section 6.
 **Vacation**
 - 30 paid days a year for everybody. No policies and no team-overlap check.
 - Working days exclude weekends and public holidays of the employee's country. A half day is 0.5. The backend calculates the value.
-- Balance = 30 − approved *Paid vacation* that starts in the current year. **Pending requests do not reduce it.** Sick and unpaid leave are counted separately.
+- Balance = 30 − approved *Paid vacation* that starts in the selected year (current year by default). **Pending requests do not reduce it.** Sick and unpaid leave are counted separately.
+- On the employee page HR can switch the year: cards and requests are shown for that year, from the first working year on. The demo uses 30 days for every year, see open question 3.
 - Declining requires a reason, which the employee sees.
 - An employee can cancel a pending request, or an approved one that has not started.
 - An absence added by HR is approved immediately and the employee is notified.

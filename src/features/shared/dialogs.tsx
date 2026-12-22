@@ -15,7 +15,7 @@ import { FilePreview, PreviewDialog } from './preview'
 const LEAVE_TYPES: LeaveType[] = ['Paid vacation', 'Sick leave', 'Unpaid leave']
 
 /** New absence: an employee request (pending) or an HR entry (approved immediately). */
-export function NewLeaveDialog({ employeeId, byHr, onClose, initial }: { employeeId?: string; byHr?: boolean; onClose: () => void; initial?: { from?: string; to?: string; type?: LeaveType } }) {
+export function NewLeaveDialog({ employeeId, byHr, onClose, onSaved, initial }: { employeeId?: string; byHr?: boolean; onClose: () => void; onSaved?: (from: string) => void; initial?: { from?: string; to?: string; type?: LeaveType } }) {
   const { state, actions } = usePortal()
   const people = state.employees.filter(e => e.status === 'active')
   const [who, setWho] = useState(employeeId ?? people[0].id)
@@ -26,12 +26,12 @@ export function NewLeaveDialog({ employeeId, byHr, onClose, initial }: { employe
   const [note, setNote] = useState('')
   const e = state.employees.find(x => x.id === who)!
   const days = half ? 0.5 : to >= from ? workingDays(from, to, e.country) : 0
-  const bal = balance(e, state.leaveRequests)
+  const bal = balance(e, state.leaveRequests, from.slice(0, 4))
   const invalid = to < from || days === 0
   return (
     <Dialog title={byHr ? 'Add absence' : 'New request'} subtitle={byHr ? 'Added by HR as approved. The employee gets a notification.' : undefined} onClose={onClose}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" icon={byHr ? 'add' : 'send'} disabled={invalid}
-        onClick={() => { actions.createLeave({ employeeId: who, type, from, to: half ? from : to, halfDay: half, note: note || undefined }, byHr); onClose() }}>
+        onClick={() => { actions.createLeave({ employeeId: who, type, from, to: half ? from : to, halfDay: half, note: note || undefined }, byHr); onSaved?.(from); onClose() }}>
         {byHr ? 'Add absence' : 'Send'}</Button></>}>
       {byHr && !employeeId && <SelectField label="Employee" value={who} onChange={ev => setWho(ev.target.value)} options={people.map(p => ({ value: p.id, label: fullName(p) }))} />}
       <SelectField label="Type" value={type} onChange={ev => setType(ev.target.value as LeaveType)} options={LEAVE_TYPES} />
@@ -57,7 +57,7 @@ export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; o
   const { canApprove } = useSession()
   const [decision, setDecision] = useState<'approve' | 'decline'>('approve')
   const [reason, setReason] = useState('')
-  const bal = balance(e, state.leaveRequests)
+  const bal = balance(e, state.leaveRequests, r.from.slice(0, 4))
   const rows: [string, string][] = [['Type', r.type], ['Dates', range(r.from, r.to)], ['Duration', `${r.days} working day${r.days === 1 ? '' : 's'}`],
     ...(r.type === 'Paid vacation' ? [['Balance after', `${r.status === 'pending' ? bal.left - r.days : bal.left} of ${bal.entitlement} days`] as [string, string]] : []), ['Requested', dmy(r.createdAt.slice(0, 10))], ...(r.note ? [['Note', r.note] as [string, string]] : [])]
   const submit = () => { actions.decideLeave(r.id, decision === 'approve' ? 'approved' : 'declined', decision === 'decline' ? reason : undefined); onClose() }

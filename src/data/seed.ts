@@ -158,6 +158,21 @@ export const leaveRequests: LeaveRequest[] = [
   { id: 'r15', employeeId: 'e10', type: 'Paid vacation', from: '2026-06-01', to: '2026-06-26', days: 20, status: 'approved', createdAt: '2026-04-01T09:00:00', createdBy: 'e10' },
   { id: 'r16', employeeId: 'e9', type: 'Paid vacation', from: '2026-07-13', to: '2026-08-07', days: 20, status: 'approved', createdAt: '2026-04-01T09:00:00', createdBy: 'e9' },
   { id: 'r17', employeeId: 'e15', type: 'Paid vacation', from: '2026-05-04', to: '2026-05-15', days: 10, status: 'approved', createdAt: '2026-04-01T09:00:00', createdBy: 'e15' },
+  // Earlier years, for the year switch on the employee page.
+  { id: 'r101', employeeId: 'e1', type: 'Paid vacation', from: '2025-10-13', to: '2025-10-17', days: 5, status: 'approved', decidedBy: 'e12', createdAt: '2025-09-08T09:00:00', createdBy: 'e1' },
+  { id: 'r102', employeeId: 'e1', type: 'Paid vacation', from: '2025-08-04', to: '2025-08-22', days: 15, status: 'approved', decidedBy: 'e12', createdAt: '2025-06-30T09:00:00', createdBy: 'e1' },
+  { id: 'r103', employeeId: 'e1', type: 'Unpaid leave', from: '2025-05-05', to: '2025-05-05', days: 1, status: 'approved', decidedBy: 'e12', createdAt: '2025-03-31T09:00:00', createdBy: 'e1' },
+  { id: 'r104', employeeId: 'e1', type: 'Sick leave', from: '2025-02-10', to: '2025-02-13', days: 4, status: 'approved', decidedBy: 'e12', createdAt: '2025-02-10T09:00:00', createdBy: 'e1' },
+  { id: 'r105', employeeId: 'e1', type: 'Paid vacation', from: '2024-09-09', to: '2024-09-20', days: 10, status: 'approved', decidedBy: 'e12', createdAt: '2024-08-05T09:00:00', createdBy: 'e1' },
+  { id: 'r106', employeeId: 'e1', type: 'Paid vacation', from: '2024-07-08', to: '2024-07-26', days: 15, status: 'approved', decidedBy: 'e12', createdAt: '2024-06-03T09:00:00', createdBy: 'e1' },
+  { id: 'r107', employeeId: 'e1', type: 'Sick leave', from: '2024-11-04', to: '2024-11-05', days: 2, status: 'approved', decidedBy: 'e12', createdAt: '2024-11-04T09:00:00', createdBy: 'e1' },
+  { id: 'r108', employeeId: 'e1', type: 'Paid vacation', from: '2023-08-14', to: '2023-08-25', days: 10, status: 'approved', decidedBy: 'e12', createdAt: '2023-07-10T09:00:00', createdBy: 'e1' },
+  { id: 'r109', employeeId: 'e1', type: 'Paid vacation', from: '2023-06-12', to: '2023-06-30', days: 15, status: 'approved', decidedBy: 'e12', createdAt: '2023-05-08T09:00:00', createdBy: 'e1' },
+  { id: 'r110', employeeId: 'e1', type: 'Paid vacation', from: '2022-08-01', to: '2022-08-19', days: 15, status: 'approved', decidedBy: 'e12', createdAt: '2022-06-27T09:00:00', createdBy: 'e1' },
+  { id: 'r111', employeeId: 'e1', type: 'Paid vacation', from: '2021-08-09', to: '2021-08-20', days: 10, status: 'approved', decidedBy: 'e12', createdAt: '2021-07-05T09:00:00', createdBy: 'e1' },
+  { id: 'r112', employeeId: 'e15', type: 'Paid vacation', from: '2025-07-14', to: '2025-07-25', days: 10, status: 'approved', decidedBy: 'e12', createdAt: '2025-06-09T09:00:00', createdBy: 'e15' },
+  { id: 'r113', employeeId: 'e15', type: 'Sick leave', from: '2025-03-10', to: '2025-03-12', days: 3, status: 'approved', decidedBy: 'e12', createdAt: '2025-03-10T09:00:00', createdBy: 'e15' },
+  { id: 'r114', employeeId: 'e9', type: 'Paid vacation', from: '2025-07-07', to: '2025-07-25', days: 15, status: 'approved', decidedBy: 'e12', createdAt: '2025-06-02T09:00:00', createdBy: 'e9' },
 ]
 
 export const profileChanges: ProfileChange[] = [

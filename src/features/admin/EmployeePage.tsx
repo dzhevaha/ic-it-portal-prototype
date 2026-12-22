@@ -3,13 +3,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
 import type { Asset, Employee, EmployeeDocument } from '../../types'
-import { completeness, fullName, initials, missingFields } from '../../lib/selectors'
+import { completeness, fullName, initials, leaveYears, missingFields, thisYear } from '../../lib/selectors'
 import { ago, dmy, tenure, today } from '../../lib/date'
 import { Alert, Avatar, Badge, Button, Card, Empty, Icon, IconButton } from '../../components/ui/basics'
 import { Checkbox, Radio, SelectField, TextField } from '../../components/ui/forms'
 import { MoreMenu, Tabs } from '../../components/ui/navigation'
 import { ArchiveDialog, ConfirmDialog, NewLeaveDialog, RejectChangesDialog, RejectDocumentDialog, ReminderDialog, RequestDocumentDialog, ReviewLeaveDrawer, UploadDialog } from '../shared/dialogs'
-import { DocumentRow, LeaveRow, VacationStats } from '../shared/parts'
+import { DocumentRow, LeaveRow, VacationStats, YearSwitch } from '../shared/parts'
 import { useIsMobile, useSession } from '../../lib/session'
 import { AssetDialog, AssetTable } from '../shared/assets'
 
@@ -273,18 +273,21 @@ function VacationTab({ e }: { e: Employee }) {
   const [add, setAdd] = useState(false)
   const [review, setReview] = useState<string | null>(null)
   const [del, setDel] = useState<string | null>(null)
-  const list = state.leaveRequests.filter(r => r.employeeId === e.id).sort((a, b2) => b2.from.localeCompare(a.from))
+  const [year, setYear] = useState(thisYear())
+  const { first, last } = leaveYears(e, state.leaveRequests)
+  const list = state.leaveRequests.filter(r => r.employeeId === e.id && r.from.startsWith(year)).sort((a, b2) => b2.from.localeCompare(a.from))
   return (
     <div className="stack">
-      <VacationStats employeeId={e.id} />
+      <YearSwitch value={year} first={first} last={last} onChange={setYear} />
+      <VacationStats employeeId={e.id} year={year} />
       <section className="card">
-        <div className="card-head"><h3 className="t-h3">Requests {today().slice(0, 4)}</h3>{e.status === 'active' && <Button size="s" icon="add" onClick={() => setAdd(true)}>Add absence</Button>}</div>
+        <div className="card-head"><h3 className="t-h3">Requests {year}</h3>{e.status === 'active' && <Button size="s" icon="add" onClick={() => setAdd(true)}>Add absence</Button>}</div>
         {list.map(r => <LeaveRow key={r.id} r={r} onClick={() => setReview(r.id)} menu={[
           ...(r.status === 'pending' && canApprove ? [{ label: 'Approve', icon: 'check', onClick: () => actions.decideLeave(r.id, 'approved') }, { label: 'Decline', icon: 'close', onClick: () => setReview(r.id) }] : [{ label: 'View details', icon: 'visibility', onClick: () => setReview(r.id) }]),
           '-', { label: 'Delete request', icon: 'delete', danger: true, onClick: () => setDel(r.id) }]} />)}
-        {!list.length && <Empty icon="flight" title="No requests yet" />}
+        {!list.length && <Empty icon="flight" title={`No requests in ${year}`} />}
       </section>
-      {add && <NewLeaveDialog employeeId={e.id} byHr onClose={() => setAdd(false)} />}
+      {add && <NewLeaveDialog employeeId={e.id} byHr initial={year === thisYear() ? undefined : { from: `${year}-01-02`, to: `${year}-01-02` }} onSaved={from => setYear(from.slice(0, 4))} onClose={() => setAdd(false)} />}
       {review && <ReviewLeaveDrawer requestId={review} onClose={() => setReview(null)} />}
       {del && <ConfirmDialog title="Delete this request?" text="It disappears from the calendar and the balance is recalculated." confirm="Delete" danger icon="delete" onClose={() => setDel(null)} onConfirm={() => actions.deleteLeave(del)} />}
     </div>
