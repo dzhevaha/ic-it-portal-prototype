@@ -7,7 +7,16 @@ export type ID = string
 export type ISODate = string // YYYY-MM-DD
 export type ISODateTime = string
 
-export type Role = 'admin' | 'hr' | 'office-manager' | 'employee'
+/** Sections of the HR admin area that a role can open. */
+export type Section = 'employees' | 'vacation' | 'news' | 'assets'
+/** Created in Settings → Roles & access. */
+export interface PortalRole {
+  id: ID
+  name: string
+  sections: Section[]
+  /** Built-in Administrator: all sections and Settings, can't be deleted. */
+  system?: boolean
+}
 export type OfficeType = 'Internal' | 'External'
 export type Employment = 'Full-time' | 'Part-time' | 'Project-based'
 
@@ -46,7 +55,8 @@ export interface Employee {
   bic?: string
   emergencyName?: string
   emergencyPhone?: string
-  roles: Role[]
+  /** Portal role; empty = only My space. */
+  roleId?: ID
   archivedAt?: ISODate
   archiveReason?: string
 }
@@ -64,6 +74,8 @@ export interface EmployeeDocument {
   /** Display name; equals type for required documents. */
   name: string
   fileName?: string
+  /** Reference to the stored file. */
+  fileId?: ID
   sizeKb?: number
   uploadedAt?: ISODateTime
   uploadedBy?: 'employee' | 'hr'
@@ -96,7 +108,7 @@ export interface LeaveRequest {
   createdBy: ID
 }
 
-/** One field an employee asked to change; the approver (Illya Tkachuk) approves or rejects each field. */
+/** One field an employee asked to change; the approver approves or rejects each field. */
 export interface ProfileChange {
   id: ID
   employeeId: ID

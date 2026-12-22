@@ -1,17 +1,17 @@
 /** HR settings: document rules per office type, departments, roles & access, integrations.
- *  Iteration 1 has no vacation policies: the same 30 days apply to everybody and Illya Tkachuk approves all requests. */
+ *  Iteration 1 has no vacation policies: the same 30 days apply to everybody and one approver decides on all requests. */
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
-import type { Department, OfficeType, Role } from '../../types'
-import { fullName, initials } from '../../lib/selectors'
-import { Avatar, Badge, Button, Icon } from '../../components/ui/basics'
-import { Checkbox, SearchInput, SelectField, TextField, Toggle } from '../../components/ui/forms'
+import type { Department, OfficeType } from '../../types'
+import { fullName } from '../../lib/selectors'
+import { Badge, Button, Icon } from '../../components/ui/basics'
+import { SelectField, TextField, Toggle } from '../../components/ui/forms'
 import { MoreMenu, Segment, Tabs } from '../../components/ui/navigation'
 import { Dialog } from '../../components/ui/overlays'
 import { ConfirmDialog } from '../shared/dialogs'
 import { PageHeader } from '../shared/parts'
-import { useIsMobile } from '../../lib/session'
+import { Roles } from './Roles'
 
 type Tab = 'documents' | 'departments' | 'roles' | 'integrations'
 
@@ -96,50 +96,6 @@ function DepartmentDialog({ d, onClose }: { d: Partial<Department>; onClose: () 
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!name.trim()} onClick={() => { actions.saveDepartment({ id: d.id, name, headId: head || undefined }); onClose() }}>{d.id ? 'Save' : 'Add'}</Button></>}>
       <TextField label="Name *" value={name} onChange={ev => setName(ev.target.value)} autoFocus />
       <SelectField label="Head of department" value={head} onChange={ev => setHead(ev.target.value)} options={[{ value: '', label: '—' }, ...state.employees.filter(e => e.status === 'active').map(e => ({ value: e.id, label: fullName(e) }))]} />
-    </Dialog>
-  )
-}
-
-const ROLE_LABEL: Record<Role, string> = { admin: 'Administrator', hr: 'HR', 'office-manager': 'Office manager', employee: 'Employee' }
-const ROLE_TEXT: Record<Role, string> = { admin: 'Everything, including settings and roles', hr: 'Employees, documents, IT assets, news', 'office-manager': 'Vacation calendar and news', employee: 'Own profile, documents, vacation; reads news' }
-
-function Roles() {
-  const { state, actions } = usePortal()
-  const mobile = useIsMobile()
-  const [q, setQ] = useState('')
-  const [add, setAdd] = useState(false)
-  const privileged = state.employees.filter(e => e.status === 'active' && e.roles.some(r => r !== 'employee') && (!q || fullName(e).toLowerCase().includes(q.toLowerCase())))
-  return (
-    <>
-      <div className="stats" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-        {(['admin', 'hr', 'office-manager', 'employee'] as Role[]).map(r => <div key={r} className="card stat"><span className="t-label c-tertiary">{ROLE_LABEL[r]}</span><span className="t-number">{state.employees.filter(e => e.status === 'active' && e.roles.includes(r)).length}</span><span className="t-caption c-secondary">{ROLE_TEXT[r]}</span></div>)}
-      </div>
-      <div className="row wrap between"><div style={{ width: mobile ? '100%' : 280 }}><SearchInput value={q} onChange={setQ} placeholder="Search people with roles" /></div><Button variant="primary" icon="add" onClick={() => setAdd(true)}>Grant role</Button></div>
-      <section className="card">
-        {privileged.map(e => (
-          <div key={e.id} className="list-row" style={{ flexWrap: 'wrap' }}>
-            <Avatar text={initials(e)} /><div className="grow col" style={{ gap: 0, minWidth: 160 }}><span className="t-small-m">{fullName(e)}</span><span className="t-caption c-secondary">{e.position}</span></div>
-            <div className="row wrap" style={{ gap: 14 }}>{(['admin', 'hr', 'office-manager'] as Role[]).map(r => <Checkbox key={r} label={ROLE_LABEL[r]} checked={e.roles.includes(r)} disabled={e.id === 'e8' && r === 'admin'} onChange={ev => actions.setRoles(e.id, ev.target.checked ? [...e.roles, r] : e.roles.filter(x => x !== r))} />)}</div>
-          </div>
-        ))}
-      </section>
-      <p className="t-caption c-tertiary">You can’t remove your own Administrator role.</p>
-      {add && <GrantDialog onClose={() => setAdd(false)} />}
-    </>
-  )
-}
-
-function GrantDialog({ onClose }: { onClose: () => void }) {
-  const { state, actions } = usePortal()
-  const people = state.employees.filter(e => e.status === 'active')
-  const [who, setWho] = useState(people.find(e => e.roles.length === 1)?.id ?? people[0].id)
-  const [role, setRole] = useState<Role>('office-manager')
-  const e = people.find(x => x.id === who)!
-  return (
-    <Dialog title="Grant role" onClose={onClose} width={480}
-      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={e.roles.includes(role)} onClick={() => { actions.setRoles(who, [...e.roles, role]); onClose() }}>Grant</Button></>}>
-      <SelectField label="Employee" value={who} onChange={ev => setWho(ev.target.value)} options={people.map(p => ({ value: p.id, label: fullName(p) }))} />
-      <SelectField label="Role" value={role} onChange={ev => setRole(ev.target.value as Role)} options={(['office-manager', 'hr', 'admin'] as Role[]).map(r => ({ value: r, label: ROLE_LABEL[r] }))} help={ROLE_TEXT[role]} />
     </Dialog>
   )
 }

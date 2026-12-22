@@ -1,11 +1,11 @@
 /** Composite components used on several screens (Figma: Content & widgets). */
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
 import type { EmployeeDocument, LeaveRequest, Post } from '../../types'
 import { balance, countDays, fullName, initials, leaveIcon, statusLabel, statusTone } from '../../lib/selectors'
 import { ago, dmy, range, today } from '../../lib/date'
-import { APPROVER_ID } from '../../data/seed'
+import { PreviewDialog } from './preview'
 import { Avatar, Badge, Button, Icon, IconButton, Photo } from '../../components/ui/basics'
 import { MoreMenu, type MenuItemDef } from '../../components/ui/navigation'
 import { useSession } from '../../lib/session'
@@ -64,9 +64,8 @@ export function PersonRow({ employeeId, meta, trailing, onClick }: { employeeId:
 export function LeaveRow({ r, who, actions, menu, highlight, onClick }: { r: LeaveRequest; who?: boolean; actions?: ReactNode; menu?: (MenuItemDef | '-')[]; highlight?: boolean; onClick?: () => void }) {
   const { state } = usePortal()
   const e = state.employees.find(x => x.id === r.employeeId)!
-  const approver = state.employees.find(x => x.id === (r.decidedBy ?? APPROVER_ID))
   // Service message only — the employee's note is shown under the dates, never in place of the status.
-  const statusText = r.status === 'pending' ? `Waiting for ${fullName(approver)}` : r.status === 'approved' ? `Approved by ${fullName(approver)}` : r.status === 'declined' ? `Declined by ${fullName(approver)}` : 'Cancelled'
+  const statusText = r.status === 'pending' ? 'Waiting for approval' : ''
   return (
     <div className={`list-row ${actions ? 'wraps' : ''} ${onClick ? 'clickable' : ''}`} style={{ background: highlight ? 'var(--color-bg-brand-subtle)' : undefined }} onClick={onClick}>
       <div className="file-tile brand"><Icon name={leaveIcon(r.type)} /></div>
@@ -88,37 +87,39 @@ export function DocumentRow({ d, viewer, onUpload, onReplace, onDelete, onApprov
   d: EmployeeDocument; viewer: 'hr' | 'employee'
   onUpload?: () => void; onReplace?: () => void; onDelete?: () => void; onApprove?: () => void; onReject?: () => void; onRequest?: () => void
 }) {
+  const [preview, setPreview] = useState(false)
+  const hasFile = d.status !== 'missing' && !!d.fileName
   const tile = d.status === 'missing' ? 'accent' : d.status === 'rejected' ? 'danger' : ''
   const meta = d.status === 'missing' ? (d.dueDate ? `Requested · due ${dmy(d.dueDate)}` : d.comment ?? 'Required')
     : d.status === 'rejected' ? `Rejected${d.dueDate ? ` · upload a new file by ${dmy(d.dueDate)}` : ''}`
     : d.status === 'review' ? `To review · uploaded ${d.uploadedAt ? ago(d.uploadedAt) : ''}${viewer === 'employee' ? ' · HR will check it' : ''}`
     : [d.fileName?.split('.').pop()?.toUpperCase(), d.sizeKb ? `${d.sizeKb} KB` : '', d.uploadedAt ? dmy(d.uploadedAt.slice(0, 10)) : '', d.uploadedBy === 'hr' ? 'by HR' : '', d.validUntil ? `valid until ${dmy(d.validUntil)}` : ''].filter(Boolean).join(' · ')
   const canDelete = viewer === 'hr' ? true : d.uploadedBy === 'employee' && d.status !== 'missing'
+  const toReview = d.status === 'review' && viewer === 'hr'
   return (
-    <div className="list-row">
+    <div className={`list-row ${toReview ? 'wraps' : ''}`}>
       <div className={`file-tile ${tile}`}><Icon name="description" /></div>
-      <div className="grow col" style={{ gap: 2, minWidth: 0 }}><span className="t-small-m truncate">{d.name}</span><span className="t-caption c-secondary truncate">{meta}</span></div>
+      <div className="grow col" style={{ gap: 2, minWidth: 0, cursor: hasFile ? 'pointer' : undefined }} onClick={hasFile ? () => setPreview(true) : undefined}><span className="t-small-m truncate">{d.name}</span><span className="t-caption c-secondary truncate">{meta}</span></div>
       {d.category === 'required' && <span className="hide-mobile"><Badge tone={statusTone(d.status === 'approved' ? 'approved' : d.status)} dot>{d.status === 'approved' ? 'Uploaded' : statusLabel(d.status)}</Badge></span>}
       {d.status === 'missing' && viewer === 'hr' && <Button size="s" variant="primary" icon="send" onClick={onRequest}>Request</Button>}
       {(d.status === 'missing' || d.status === 'rejected') && viewer === 'employee' && <Button size="s" variant="primary" icon="upload" onClick={onUpload}>{d.status === 'rejected' ? 'Upload again' : 'Upload'}</Button>}
       {d.status === 'rejected' && viewer === 'hr' && <Button size="s" icon="send" onClick={onRequest}>Remind</Button>}
-      {d.status === 'review' && viewer === 'hr' && <><Button size="s" variant="primary" icon="check" onClick={onApprove}>Approve</Button><IconButton icon="close" label="Reject" onClick={onReject} /></>}
-      {(d.status === 'approved' || (d.status === 'review' && viewer === 'employee')) && <Button size="s" icon="download" onClick={() => alert(`Downloading ${d.fileName}`)}><span className="hide-mobile">Download</span></Button>}
+      {toReview && <div className="row row-below"><Button size="s" variant="primary" icon="check" onClick={onApprove}>Approve</Button><Button size="s" icon="close" onClick={onReject}>Reject</Button></div>}
+      {hasFile && <Button size="s" icon="visibility" aria-label={`Preview ${d.name}`} onClick={() => setPreview(true)}><span className="hide-mobile">Preview</span></Button>}
       {d.status === 'approved' && d.category === 'required' && <IconButton icon="autorenew" label="Replace file" onClick={onReplace} />}
       {canDelete && d.status !== 'missing' && onDelete && <IconButton icon="delete" label="Delete" danger onClick={onDelete} />}
+      {preview && <PreviewDialog doc={d} onClose={() => setPreview(false)} onApprove={viewer === 'hr' ? onApprove : undefined} onReject={viewer === 'hr' ? onReject : undefined} />}
     </div>
   )
 }
 
 /** Comment card used for rejected requests / documents / changes. */
-export function CommentCard({ title, meta, comment, authorId, actions, tone = 'danger' }: { title: string; meta?: string; comment: string; authorId?: string; actions?: ReactNode; tone?: 'danger' | 'neutral' }) {
-  const { state } = usePortal()
-  const a = state.employees.find(e => e.id === authorId)
+export function CommentCard({ title, meta, comment, actions, tone = 'danger' }: { title: string; meta?: string; comment: string; actions?: ReactNode; tone?: 'danger' | 'neutral' }) {
   return (
     <div className="card col" style={{ padding: 16, gap: 12, borderColor: tone === 'danger' ? 'var(--color-border-danger)' : undefined }}>
       <div className="row"><b className="t-h3 grow">{title}</b>{tone === 'danger' && <Badge tone="danger" dot>Rejected</Badge>}</div>
       {meta && <span className="t-caption c-secondary">{meta}</span>}
-      <div className="row-top"><Avatar text={a ? initials(a) : 'HR'} /><div className={`bubble ${tone === 'danger' ? 'danger' : ''}`}><span className="t-caption c-secondary">{a ? fullName(a) : 'HR'}</span><span className="t-small">{comment}</span></div></div>
+      <div className="row-top"><span className="file-tile"><Icon name="chat_bubble" /></span><div className={`bubble ${tone === 'danger' ? 'danger' : ''}`}><span className="t-caption c-secondary">Comment</span><span className="t-small">{comment}</span></div></div>
       {actions && <div className="row wrap">{actions}</div>}
     </div>
   )

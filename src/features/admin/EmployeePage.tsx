@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
-import type { Asset, Employee, EmployeeDocument, Role } from '../../types'
+import type { Asset, Employee, EmployeeDocument } from '../../types'
 import { completeness, fullName, initials, missingFields } from '../../lib/selectors'
 import { ago, dmy, tenure, today } from '../../lib/date'
 import { Alert, Avatar, Badge, Button, Card, Empty, Icon, IconButton } from '../../components/ui/basics'
@@ -128,7 +128,7 @@ function MissingBanner({ e, fields, docs }: { e: Employee; fields: string[]; doc
 /* ------------------------------ Profile ------------------------------ */
 function ChangeRequestCard({ e }: { e: Employee }) {
   const { state, actions } = usePortal()
-  const { canApprove, approverName } = useSession()
+  const { canApprove } = useSession()
   const [reject, setReject] = useState<string[] | null>(null)
   const pending = state.profileChanges.filter(c => c.employeeId === e.id && c.status === 'pending')
   if (!pending.length) return null
@@ -140,7 +140,7 @@ function ChangeRequestCard({ e }: { e: Employee }) {
         {canApprove ? <>
           <Button size="s" onClick={() => setReject(pending.map(c => c.id))}>Reject</Button>
           <Button size="s" variant="primary" icon="check" onClick={() => actions.decideProfileChanges(pending.map(c => c.id), 'approved')}>Approve all</Button>
-        </> : <Badge tone="warning" dot>Waiting for {approverName}</Badge>}
+        </> : <Badge tone="warning" dot>Waiting for approval</Badge>}
       </div>
       <div className="card" style={{ background: 'var(--color-bg-subtle)' }}>
         {pending.map(c => (
@@ -158,11 +158,13 @@ function ChangeRequestCard({ e }: { e: Employee }) {
   )
 }
 
-const ROLES: { value: Role; label: string }[] = [{ value: 'admin', label: 'Administrator' }, { value: 'hr', label: 'HR' }, { value: 'office-manager', label: 'Office manager' }, { value: 'employee', label: 'Employee' }]
-
 function ProfileTab({ e }: { e: Employee }) {
   const { state, actions } = usePortal()
   const mobile = useIsMobile()
+  const { userId, role } = useSession()
+  const self = userId === e.id
+  // Only an administrator gives roles; otherwise anyone with the Employees section could make themselves an administrator.
+  const roleLocked = e.status === 'archived' || self || !role?.system
   const [d, setD] = useState<Employee>(e)
   useEffect(() => setD(e), [e])
   const dirty = JSON.stringify(d) !== JSON.stringify(e)
@@ -216,10 +218,11 @@ function ProfileTab({ e }: { e: Employee }) {
         <div className="form-grid two">{f('emergencyName', 'Contact person', { missingKey: 'Emergency contact' })}{f('emergencyPhone', 'Contact phone', { missingKey: 'Emergency contact' })}</div>
       </Card>
       <Card title="Access" pad>
-        <p className="t-caption c-secondary" style={{ marginTop: -8, marginBottom: 12 }}>Portal roles</p>
-        <div className="row wrap" style={{ gap: 20 }}>
-          {ROLES.map(r => <Checkbox key={r.value} label={r.label} disabled={ro} checked={d.roles.includes(r.value)} onChange={ev => setD(x => ({ ...x, roles: ev.target.checked ? [...x.roles, r.value] : x.roles.filter(y => y !== r.value) }))} />)}
+        <div className="row wrap" style={{ gap: 12, alignItems: 'flex-end' }}>
+          <SelectField label="Portal role" className="role-select" value={d.roleId ?? ''} disabled={roleLocked} onChange={set('roleId')} options={[{ value: '', label: 'No role' }, ...state.roles.map(r => ({ value: r.id, label: r.name }))]} />
+          {d.roleId && !roleLocked && <Button variant="ghost" icon="person_remove" onClick={() => setD(x => ({ ...x, roleId: undefined }))}>Remove role</Button>}
         </div>
+        <p className="t-caption c-secondary" style={{ marginTop: 8 }}>{self ? 'You can’t change your own role.' : role?.system ? 'Without a role the employee sees only My space.' : 'Only an administrator can change the role.'} {role?.system && <a className="link-btn" href="#/admin/settings/roles">Manage roles →</a>}</p>
       </Card>
       {!ro && dirty && (
         <div className="row end" style={{ position: 'sticky', bottom: mobile ? 'calc(var(--tabbar-h) + 8px)' : 16, background: 'var(--color-bg-surface)', border: '1px solid var(--color-border-default)', borderRadius: 8, padding: 10, boxShadow: 'var(--shadow-popover)' }}>

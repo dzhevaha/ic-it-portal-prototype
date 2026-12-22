@@ -9,7 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import * as seed from '../data/seed'
 import type {
   Asset, Department, Employee, EmployeeDocument, HistoryEvent, Integration, LeaveRequest, LeaveType, Notification,
-  OfficeType, Post, ProfileChange, Role, Toast,
+  OfficeType, Post, PortalRole, ProfileChange, Section, Toast,
 } from '../types'
 import { fullName } from '../lib/selectors'
 import { dmy, nowISO, range, workingDays } from '../lib/date'
@@ -26,13 +26,14 @@ export interface PortalState {
   documentRules: typeof seed.documentRules
   integrations: Integration[]
   assets: Asset[]
+  roles: PortalRole[]
 }
 
-const STORAGE_KEY = 'icit-portal-demo-v6'
+const STORAGE_KEY = 'icit-portal-demo-v7'
 const initialState = (): PortalState => structuredClone({
   employees: seed.employees, documents: seed.documents, leaveRequests: seed.leaveRequests, profileChanges: seed.profileChanges,
   posts: seed.posts, notifications: seed.notifications, history: seed.history, departments: seed.departments,
-  documentRules: seed.documentRules, integrations: seed.integrations, assets: seed.assets,
+  documentRules: seed.documentRules, integrations: seed.integrations, assets: seed.assets, roles: seed.roles,
 })
 const load = (): PortalState => {
   try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return { ...initialState(), ...JSON.parse(raw) } } catch { /* ignore */ }
@@ -50,6 +51,7 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
   const emp = (id: string) => get().employees.find(e => e.id === id)!
   const hrName = () => fullName(emp(seed.CURRENT_HR_ID))
   const approverName = () => fullName(emp(seed.APPROVER_ID))
+  const roleName = (id?: string) => get().roles.find(r => r.id === id)?.name ?? 'no role'
   const withUndo = (text: string) => { const snapshot = get(); toast(text, () => set(() => snapshot)) }
 
   return {
@@ -61,7 +63,7 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
       set(s => {
         let n = { ...s, leaveRequests: [req, ...s.leaveRequests] }
         n = byHr
-          ? notify(n, { to: e.id, text: `HR added ${data.type.toLowerCase()} for you: ${range(data.from, data.to, false)}`, meta: 'Vacation', link: '/me/vacation', fromId: seed.CURRENT_HR_ID })
+          ? notify(n, { to: e.id, text: `HR added ${data.type.toLowerCase()} for you: ${range(data.from, data.to, false)}`, meta: 'Vacation', link: '/me/vacation' })
           : notify(n, { to: 'hr', text: `${fullName(e)} requests ${data.type}`, meta: 'Vacation', link: '/admin/vacation/requests', fromId: e.id })
         return n
       })
@@ -71,7 +73,7 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
     decideLeave(id: string, decision: 'approved' | 'declined', comment?: string) {
       const r = get().leaveRequests.find(x => x.id === id)!; const e = emp(r.employeeId)
       set(s => notify({ ...s, leaveRequests: s.leaveRequests.map(x => x.id === id ? { ...x, status: decision, decisionComment: comment, decidedBy: seed.APPROVER_ID, decidedAt: nowISO() } : x) },
-        { to: e.id, text: decision === 'approved' ? `Your ${r.type.toLowerCase()} ${range(r.from, r.to, false)} was approved` : `Your ${r.type.toLowerCase()} ${range(r.from, r.to, false)} was declined — see the comment`, meta: 'Vacation', link: '/me/vacation', fromId: seed.APPROVER_ID }))
+        { to: e.id, text: decision === 'approved' ? `Your ${r.type.toLowerCase()} ${range(r.from, r.to, false)} was approved` : `Your ${r.type.toLowerCase()} ${range(r.from, r.to, false)} was declined — see the comment`, meta: 'Vacation', link: '/me/vacation' }))
       withUndo(`${fullName(e)}’s ${r.type.toLowerCase()} ${decision}`)
     },
     cancelLeave(id: string) {
@@ -86,19 +88,19 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
       const before = emp(id)
       set(s => {
         let n = { ...s, employees: s.employees.map(e => e.id === id ? { ...e, ...patch } : e) }
-        for (const k of Object.keys(patch) as (keyof Employee)[]) if (String(before[k] ?? '') !== String(patch[k] ?? '')) n = log(n, id, `${String(k)} changed`, hrName(), 'personal')
+        for (const k of Object.keys(patch) as (keyof Employee)[]) if (String(before[k] ?? '') !== String(patch[k] ?? '')) n = log(n, id, k === 'roleId' ? `Portal role: ${roleName(before.roleId)} → ${roleName(patch.roleId)}` : `${String(k)} changed`, hrName(), 'personal')
         return n
       })
       toast('Changes saved')
     },
-    /** Employee edits — go to the approver (Illya Tkachuk) first. */
+    /** Employee edits — go to the approver first. */
     submitProfileChanges(employeeId: string, changes: { field: keyof Employee; label: string; oldValue: string; newValue: string; value?: string; note?: string }[]) {
       if (!changes.length) return
       const e = emp(employeeId)
       set(s => notify({ ...s, profileChanges: [...s.profileChanges.filter(c => !(c.employeeId === employeeId && c.status === 'pending' && changes.some(x => x.field === c.field))),
         ...changes.map(c => ({ ...c, id: uid('pc'), employeeId, status: 'pending' as const, createdAt: nowISO() }))] },
         { to: 'hr', text: `${fullName(e)} requested profile changes`, meta: 'Profile changes', link: `/admin/employees/${employeeId}`, fromId: employeeId }))
-      toast(`Sent to ${approverName()} for approval`)
+      toast('Sent for approval')
     },
     decideProfileChanges(ids: string[], decision: 'approved' | 'rejected', comment?: string) {
       const list = get().profileChanges.filter(c => ids.includes(c.id)); if (!list.length) return
@@ -110,24 +112,24 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
           n = { ...n, employees: n.employees.map(x => x.id === e.id ? { ...x, ...patch } : x) }
           for (const c of list) n = log(n, e.id, `${c.label}: ${c.oldValue} → ${c.newValue}`, approverName(), 'personal')
         }
-        return notify(n, { to: e.id, text: decision === 'approved' ? `${approverName()} approved your changes: ${list.map(c => c.label.toLowerCase()).join(', ')}` : `${approverName()} rejected your ${list.map(c => c.label.toLowerCase()).join(', ')} change — see the comment`, meta: 'Profile', link: '/me/profile', fromId: seed.APPROVER_ID })
+        return notify(n, { to: e.id, text: decision === 'approved' ? `Your changes were approved: ${list.map(c => c.label.toLowerCase()).join(', ')}` : `Your change was rejected: ${list.map(c => c.label.toLowerCase()).join(', ')} — see the comment`, meta: 'Profile', link: '/me/profile' })
       })
       withUndo(decision === 'approved' ? `${list.length} change${list.length > 1 ? 's' : ''} approved` : `${list.length} change${list.length > 1 ? 's' : ''} rejected`)
     },
 
     // ---------- Documents ----------
-    uploadDocument(data: { employeeId: string; type: EmployeeDocument['type']; name?: string; fileName: string; sizeKb: number; validUntil?: string }, by: 'employee' | 'hr') {
+    uploadDocument(data: { employeeId: string; type: EmployeeDocument['type']; name?: string; fileName: string; fileId?: string; sizeKb: number; validUntil?: string }, by: 'employee' | 'hr') {
       const e = emp(data.employeeId)
       set(s => {
         const existing = s.documents.find(d => d.employeeId === data.employeeId && d.category === 'required' && d.type === data.type && data.type !== 'Other')
-        const patch: Partial<EmployeeDocument> = { fileName: data.fileName, sizeKb: data.sizeKb, uploadedAt: nowISO(), uploadedBy: by, status: by === 'hr' ? 'approved' : 'review', validUntil: data.validUntil, comment: undefined, dueDate: undefined }
+        const patch: Partial<EmployeeDocument> = { fileName: data.fileName, fileId: data.fileId, sizeKb: data.sizeKb, uploadedAt: nowISO(), uploadedBy: by, status: by === 'hr' ? 'approved' : 'review', validUntil: data.validUntil, comment: undefined, dueDate: undefined }
         const documents = existing
           ? s.documents.map(d => d.id === existing.id ? { ...d, ...patch } : d)
           : [...s.documents, { id: uid('d'), employeeId: data.employeeId, type: data.type, name: data.name ?? data.type, category: data.type === 'Other' ? 'other' as const : 'required' as const, ...patch } as EmployeeDocument]
         let n = log({ ...s, documents }, e.id, `Document uploaded: ${data.name ?? data.type}`, by === 'hr' ? hrName() : 'employee', 'document')
         n = by === 'employee'
           ? notify(n, { to: 'hr', text: `${fullName(e)} uploaded ${data.name ?? data.type}`, meta: 'Documents', link: `/admin/employees/${e.id}/documents`, fromId: e.id })
-          : notify(n, { to: e.id, text: `HR added a document: ${data.name ?? data.type}`, meta: 'Documents', link: '/me/documents', fromId: seed.CURRENT_HR_ID })
+          : notify(n, { to: e.id, text: `HR added a document: ${data.name ?? data.type}`, meta: 'Documents', link: '/me/documents' })
         return n
       })
       toast(by === 'employee' ? 'Uploaded — HR will check it' : 'Document added')
@@ -135,25 +137,25 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
     decideDocument(id: string, decision: 'approved' | 'rejected', opts: { comment?: string; requestNew?: boolean; dueDate?: string } = {}) {
       const d = get().documents.find(x => x.id === id)!; const e = emp(d.employeeId)
       set(s => notify({ ...s, documents: s.documents.map(x => x.id === id ? { ...x, status: decision, comment: opts.comment, dueDate: opts.requestNew ? opts.dueDate : undefined } : x) },
-        { to: e.id, text: decision === 'approved' ? `${d.name} was approved` : `${d.name} was rejected — please upload a new file`, meta: 'Documents', link: '/me/documents', fromId: seed.CURRENT_HR_ID }))
+        { to: e.id, text: decision === 'approved' ? `${d.name} was approved` : `${d.name} was rejected — please upload a new file`, meta: 'Documents', link: '/me/documents' }))
       withUndo(decision === 'approved' ? `${d.name} approved` : `${d.name} rejected`)
     },
     deleteDocument(id: string) {
       const d = get().documents.find(x => x.id === id)!
       set(s => ({ ...s, documents: d.category === 'other' ? s.documents.filter(x => x.id !== id)
-        : s.documents.map(x => x.id === id ? { ...x, status: 'missing', fileName: undefined, sizeKb: undefined, uploadedAt: undefined, uploadedBy: undefined, validUntil: undefined } : x) }))
+        : s.documents.map(x => x.id === id ? { ...x, status: 'missing', fileName: undefined, fileId: undefined, sizeKb: undefined, uploadedAt: undefined, uploadedBy: undefined, validUntil: undefined } : x) }))
       withUndo(`${d.name} deleted`)
     },
     requestDocument(id: string, opts: { dueDate: string; message?: string }) {
       const d = get().documents.find(x => x.id === id)!; const e = emp(d.employeeId)
       set(s => log(notify({ ...s, documents: s.documents.map(x => x.id === id ? { ...x, dueDate: opts.dueDate, comment: opts.message || x.comment } : x) },
-        { to: e.id, text: `Please upload ${d.name} by ${dmy(opts.dueDate)}`, meta: 'Documents', link: '/me/documents', fromId: seed.CURRENT_HR_ID }), e.id, `${d.name} requested`, hrName(), 'reminder'))
+        { to: e.id, text: `Please upload ${d.name} by ${dmy(opts.dueDate)}`, meta: 'Documents', link: '/me/documents' }), e.id, `${d.name} requested`, hrName(), 'reminder'))
       toast(`Request sent to ${e.firstName}`)
     },
 
     // ---------- People ----------
     sendReminder(employeeIds: string[], message?: string) {
-      set(s => employeeIds.reduce((n, id) => log(notify(n, { to: id, text: message ? `Reminder from HR: ${message}` : 'HR reminds you to complete your profile and documents', meta: 'Profile', link: '/me/profile', fromId: seed.CURRENT_HR_ID }), id, 'Reminder sent: missing items', hrName(), 'reminder'), s))
+      set(s => employeeIds.reduce((n, id) => log(notify(n, { to: id, text: message ? `Reminder from HR: ${message}` : 'HR reminds you to complete your profile and documents', meta: 'Profile', link: '/me/profile' }), id, 'Reminder sent: missing items', hrName(), 'reminder'), s))
       toast(employeeIds.length > 1 ? `Reminders sent to ${employeeIds.length} employees` : `Reminder sent to ${emp(employeeIds[0]).firstName}`)
     },
     archiveEmployee(id: string, opts: { date: string; reason: string }) {
@@ -164,9 +166,9 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
       set(s => log({ ...s, employees: s.employees.map(e => e.id === id ? { ...e, status: 'active', archivedAt: undefined, archiveReason: undefined } : e) }, id, 'Restored from archive', hrName(), 'job'))
       toast(`${fullName(emp(id))} restored`)
     },
-    addEmployee(data: Omit<Employee, 'id' | 'status' | 'roles'> & { roles?: Role[] }) {
+    addEmployee(data: Omit<Employee, 'id' | 'status'>) {
       const id = uid('e')
-      const e: Employee = { roles: ['employee'], ...data, id, status: 'active' }
+      const e: Employee = { ...data, id, status: 'active' }
       set(s => {
         const docs = s.documentRules[e.officeType].filter(r => r.kind === 'Document' && r.required && (!r.countries || r.countries.includes(e.country)))
           .map(r => ({ id: uid('d'), employeeId: id, type: r.item as EmployeeDocument['type'], name: r.item, status: 'missing' as const, category: 'required' as const }))
@@ -205,7 +207,26 @@ function createActions(set: (fn: (s: PortalState) => PortalState) => void, get: 
       toast(d.id ? 'Department saved' : 'Department added')
     },
     deleteDepartment(id: string) { set(s => ({ ...s, departments: s.departments.filter(x => x.id !== id) })); withUndo('Department deleted') },
-    setRoles(employeeId: string, roles: Role[]) { set(s => ({ ...s, employees: s.employees.map(e => e.id === employeeId ? { ...e, roles } : e) })); toast('Role updated') },
+    /** Create or edit a role. `memberIds` is the complete list of active employees who have it; an employee has one role at most. */
+    saveRole(r: { id?: string; name: string; sections: Section[] }, memberIds?: string[]) {
+      const id = r.id ?? uid('role')
+      set(s => {
+        let n: PortalState = { ...s, roles: r.id ? s.roles.map(x => x.id === id ? { ...x, name: r.name, sections: r.sections } : x) : [...s.roles, { id, name: r.name, sections: r.sections }] }
+        if (!memberIds) return n
+        const nameOf = (x?: string) => n.roles.find(y => y.id === x)?.name ?? 'no role'
+        for (const e of s.employees.filter(x => x.status === 'active')) {
+          const next = memberIds.includes(e.id) ? id : e.roleId === id ? undefined : e.roleId
+          if (next !== e.roleId) n = log({ ...n, employees: n.employees.map(x => x.id === e.id ? { ...x, roleId: next } : x) }, e.id, `Portal role: ${nameOf(e.roleId)} → ${nameOf(next)}`, hrName(), 'personal')
+        }
+        return n
+      })
+      toast(r.id ? 'Role saved' : `Role “${r.name}” created`)
+    },
+    deleteRole(id: string) {
+      const name = roleName(id)
+      set(s => ({ ...s, roles: s.roles.filter(r => r.id !== id), employees: s.employees.map(e => e.roleId === id ? { ...e, roleId: undefined } : e) }))
+      withUndo(`Role “${name}” deleted`)
+    },
     setIntegration(id: string, connected: boolean) { set(s => ({ ...s, integrations: s.integrations.map(i => i.id === id ? { ...i, connected, actionLabel: connected ? 'Manage' : 'Connect' } : i) })); toast(connected ? 'Connected' : 'Disconnected') },
     resetDemo() { set(() => initialState()); toast('Demo data restored') },
   }

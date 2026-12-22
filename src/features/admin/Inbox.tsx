@@ -6,8 +6,9 @@ import { completeness, fullName, leaveIcon } from '../../lib/selectors'
 import { ago, diffDays, dmy, range, today } from '../../lib/date'
 import { Badge, Button, Empty, Icon } from '../../components/ui/basics'
 import { Tabs } from '../../components/ui/navigation'
-import { ReminderDialog, ReviewLeaveDrawer } from '../shared/dialogs'
+import { RejectDocumentDialog, ReminderDialog, ReviewLeaveDrawer } from '../shared/dialogs'
 import { PageHeader } from '../shared/parts'
+import { PreviewDialog } from '../shared/preview'
 import { useSession } from '../../lib/session'
 
 export type InboxFilter = 'all' | 'approvals' | 'missing' | 'expiring' | 'done'
@@ -16,27 +17,31 @@ interface Item { key: string; group: string; icon: string; tone: 'brand' | 'acce
 
 function useInboxItems() {
   const { state, actions } = usePortal()
-  const { canApprove, approverName } = useSession()
+  const { canApprove } = useSession()
   const nav = useNavigate()
   const [review, setReview] = useState<string | null>(null)
   const [remind, setRemind] = useState<string[] | null>(null)
+  const [doc, setDoc] = useState<string | null>(null)
+  const [reject, setReject] = useState<string | null>(null)
+  const byId = (id: string | null) => state.documents.find(d => d.id === id)
+  const viewed = byId(doc), rejected = byId(reject)
   const items: Item[] = []
   // Profile changes & documents to review
   const changeOwners = [...new Set(state.profileChanges.filter(c => c.status === 'pending').map(c => c.employeeId))]
   for (const id of changeOwners) {
     const e = state.employees.find(x => x.id === id)!; const list = state.profileChanges.filter(c => c.employeeId === id && c.status === 'pending')
     items.push({ key: 'pc' + id, group: 'reviews', icon: 'edit', tone: 'brand', title: `${fullName(e)} requested profile changes`, meta: `${list.map(c => c.label).join(', ')} · ${ago(list[0].createdAt)}`,
-      actions: canApprove ? <><Button size="s" onClick={() => nav(`/admin/employees/${id}`)}>Review</Button><Button size="s" variant="primary" onClick={() => actions.decideProfileChanges(list.map(c => c.id), 'approved')}>Approve</Button></> : <span className="t-caption c-secondary" style={{ whiteSpace: 'nowrap' }}>Waiting for {approverName}</span>, onOpen: () => nav(`/admin/employees/${id}`) })
+      actions: canApprove ? <><Button size="s" onClick={() => nav(`/admin/employees/${id}`)}>Review</Button><Button size="s" variant="primary" onClick={() => actions.decideProfileChanges(list.map(c => c.id), 'approved')}>Approve</Button></> : <span className="t-caption c-secondary" style={{ whiteSpace: 'nowrap' }}>Waiting for approval</span>, onOpen: () => nav(`/admin/employees/${id}`) })
   }
   for (const d of state.documents.filter(x => x.status === 'review')) {
     const e = state.employees.find(x => x.id === d.employeeId)!
     items.push({ key: 'dr' + d.id, group: 'reviews', icon: 'description', tone: 'brand', title: `${fullName(e)} uploaded ${d.name}`, meta: `${d.fileName} · ${d.sizeKb} KB · ${ago(d.uploadedAt!)}`,
-      actions: <><Button size="s" onClick={() => nav(`/admin/employees/${e.id}/documents`)}>Open</Button><Button size="s" variant="primary" onClick={() => actions.decideDocument(d.id, 'approved')}>Approve</Button></>, onOpen: () => nav(`/admin/employees/${e.id}/documents`) })
+      actions: <><Button size="s" icon="visibility" onClick={() => setDoc(d.id)}>Preview</Button><Button size="s" variant="primary" onClick={() => actions.decideDocument(d.id, 'approved')}>Approve</Button></>, onOpen: () => setDoc(d.id) })
   }
   for (const r of state.leaveRequests.filter(x => x.status === 'pending')) {
     const e = state.employees.find(x => x.id === r.employeeId)!
     items.push({ key: 'lr' + r.id, group: 'approvals', icon: leaveIcon(r.type), tone: 'brand', title: `${fullName(e)} requests ${r.type}`, meta: `${range(r.from, r.to, false)} · ${r.days} day${r.days === 1 ? '' : 's'}`,
-      actions: canApprove ? <><Button size="s" onClick={() => setReview(r.id)}>Decline</Button><Button size="s" variant="primary" onClick={() => actions.decideLeave(r.id, 'approved')}>Approve</Button></> : <span className="t-caption c-secondary" style={{ whiteSpace: 'nowrap' }}>Waiting for {approverName}</span>, onOpen: () => setReview(r.id) })
+      actions: canApprove ? <><Button size="s" onClick={() => setReview(r.id)}>Decline</Button><Button size="s" variant="primary" onClick={() => actions.decideLeave(r.id, 'approved')}>Approve</Button></> : <span className="t-caption c-secondary" style={{ whiteSpace: 'nowrap' }}>Waiting for approval</span>, onOpen: () => setReview(r.id) })
   }
   for (const e of state.employees.filter(x => x.status === 'active')) {
     const c = completeness(e, state.documents, state.documentRules[e.officeType])
@@ -50,7 +55,8 @@ function useInboxItems() {
     items.push({ key: 'ex' + d.id, group: 'expiring', icon: 'badge', tone: 'danger', title: `${fullName(e)} — ${d.name.toLowerCase()} expires in ${diffDays(today(), d.validUntil!)} days`, meta: `Expiry ${dmy(d.validUntil)}`,
       actions: <Button size="s" onClick={() => nav(`/admin/employees/${e.id}/documents`)}>Open profile</Button>, onOpen: () => nav(`/admin/employees/${e.id}/documents`) })
   }
-  const modals = <>{review && <ReviewLeaveDrawer requestId={review} onClose={() => setReview(null)} />}{remind && <ReminderDialog employeeIds={remind} onClose={() => setRemind(null)} />}</>
+  const modals = <>{review && <ReviewLeaveDrawer requestId={review} onClose={() => setReview(null)} />}{remind && <ReminderDialog employeeIds={remind} onClose={() => setRemind(null)} />}
+    {viewed && <PreviewDialog doc={viewed} onClose={() => setDoc(null)} onApprove={() => actions.decideDocument(viewed.id, 'approved')} onReject={() => setReject(viewed.id)} />}{rejected && <RejectDocumentDialog doc={rejected} onClose={() => setReject(null)} />}</>
   return { items, modals, setRemind }
 }
 

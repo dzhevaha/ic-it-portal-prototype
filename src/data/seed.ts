@@ -4,7 +4,7 @@
  */
 import type {
   Asset, Department, DocumentRule, Employee, EmployeeDocument, HistoryEvent, Integration, LeaveRequest,
-  Notification, OfficeType, Post, ProfileChange,
+  Notification, OfficeType, PortalRole, Post, ProfileChange,
 } from '../types'
 
 /** The mockups are drawn for Friday 27 November 2026; the demo keeps that date as "today". */
@@ -15,9 +15,15 @@ export const CURRENT_HR_ID = 'e8' // Nataliia — "HR admin"
 /** Iteration 1: every vacation / sick leave request and every profile change is approved by one person — Illya Tkachuk. */
 export const APPROVER_ID = 'e12'
 
+export const roles: PortalRole[] = [
+  { id: 'admin', name: 'Administrator', sections: ['employees', 'vacation', 'news', 'assets'], system: true },
+  { id: 'hr', name: 'HR', sections: ['employees', 'vacation', 'news', 'assets'] },
+  { id: 'office', name: 'Office manager', sections: ['vacation', 'news'] },
+]
+
 const emp = (e: Partial<Employee> & Pick<Employee, 'id' | 'firstName' | 'lastName' | 'position' | 'departmentId' | 'officeType' | 'country' | 'city'>): Employee => ({
   employment: 'Full-time', status: 'active', email: `${e.firstName[0].toLowerCase()}.${e.lastName.toLowerCase().replace(/[^a-z]/g, '')}@ic-it.eu`,
-  phone: '+49 231 000 00 00', birthday: '1990-01-01', workFrom: '2022-01-01', address: `Hauptstraße ${e.id.slice(1)}, ${e.city}`, roles: ['employee'],
+  phone: '+49 231 000 00 00', birthday: '1990-01-01', workFrom: '2022-01-01', address: `Hauptstraße ${e.id.slice(1)}, ${e.city}`,
   passport: 'XX 000000', intlPassport: 'FX 000000', intlPassportExpiry: '2030-01-01', intlPassportCountry: e.country, taxId: '00 000 000 000',
   insuranceCompany: 'Techniker Krankenkasse', insuranceNumber: '00000000A000', iban: 'DE00 0000 0000 0000 0000 00', bic: 'COBADEFFXXX',
   emergencyName: 'Contact person', emergencyPhone: '+49 000 000 000', taxClass: '1', residencePermit: 'RP 000000',
@@ -35,11 +41,11 @@ export const employees: Employee[] = [
   emp({ id: 'e5', firstName: 'Petra', lastName: 'Svobodová', position: 'Accountant', departmentId: 'acc', officeType: 'Internal', country: 'Czechia', city: 'Pilsen', employment: 'Part-time', managerId: 'e8', email: 'p.svobodova@ic-it.eu', taxId: undefined, iban: undefined, emergencyName: undefined, emergencyPhone: undefined }),
   emp({ id: 'e6', firstName: 'Felix', lastName: 'Wagner', position: 'Sales Manager', departmentId: 'ds', officeType: 'Internal', country: 'Germany', city: 'Dortmund', managerId: 'e9', taxClass: undefined, insuranceNumber: undefined }),
   emp({ id: 'e7', firstName: 'Jan', lastName: 'Dvořák', position: 'Support Engineer', departmentId: 'sup', officeType: 'Internal', country: 'Czechia', city: 'Pilsen', managerId: 'e20', email: 'j.dvorak@ic-it.eu', intlPassportExpiry: undefined }),
-  emp({ id: 'e8', firstName: 'Nataliia', lastName: 'Ukho', position: 'HR Manager', departmentId: 'acc', officeType: 'Internal', country: 'Germany', city: 'Dortmund', roles: ['admin', 'hr', 'employee'], birthday: '1988-12-23', workFrom: '2020-03-01', email: 'nataliia.ukho@ic-it.eu' }),
-  emp({ id: 'e9', firstName: 'Anna', lastName: 'Weber', position: 'Head of Design & Sales', departmentId: 'ds', officeType: 'Internal', country: 'Germany', city: 'Dortmund', roles: ['hr', 'employee'], workFrom: '2021-12-15', birthday: '1985-07-04' }),
+  emp({ id: 'e8', firstName: 'Nataliia', lastName: 'Ukho', position: 'HR Manager', departmentId: 'acc', officeType: 'Internal', country: 'Germany', city: 'Dortmund', roleId: 'admin', birthday: '1988-12-23', workFrom: '2020-03-01', email: 'nataliia.ukho@ic-it.eu' }),
+  emp({ id: 'e9', firstName: 'Anna', lastName: 'Weber', position: 'Head of Design & Sales', departmentId: 'ds', officeType: 'Internal', country: 'Germany', city: 'Dortmund', roleId: 'hr', workFrom: '2021-12-15', birthday: '1985-07-04' }),
   emp({ id: 'e10', firstName: 'Markus', lastName: 'Schneider', position: 'Account Manager', departmentId: 'ds', officeType: 'Internal', country: 'Germany', city: 'Dortmund', managerId: 'e9' }),
-  emp({ id: 'e11', firstName: 'Jonas', lastName: 'Becker', position: 'Sales Manager', departmentId: 'ds', officeType: 'Internal', country: 'Germany', city: 'Dortmund', managerId: 'e9', roles: ['office-manager', 'employee'] }),
-  emp({ id: 'e12', firstName: 'Illya', lastName: 'Tkachuk', position: 'Managing Director', departmentId: 'mgmt', officeType: 'Internal', country: 'Germany', city: 'Dortmund', roles: ['admin', 'employee'], workFrom: '2019-01-01' }),
+  emp({ id: 'e11', firstName: 'Jonas', lastName: 'Becker', position: 'Sales Manager', departmentId: 'ds', officeType: 'Internal', country: 'Germany', city: 'Dortmund', managerId: 'e9', roleId: 'office' }),
+  emp({ id: 'e12', firstName: 'Illya', lastName: 'Tkachuk', position: 'Managing Director', departmentId: 'mgmt', officeType: 'Internal', country: 'Germany', city: 'Dortmund', roleId: 'admin', workFrom: '2019-01-01' }),
   emp({ id: 'e13', firstName: 'Stefan', lastName: 'Krüger', position: 'Head of Infrastructure', departmentId: 'infra', officeType: 'Internal', country: 'Germany', city: 'Dortmund', email: 's.krueger@ic-it.eu' }),
   emp({ id: 'e14', firstName: 'Ihor', lastName: 'Melnyk', position: 'Head of Development', departmentId: 'dev', officeType: 'External', country: 'Ukraine', city: 'Kyiv', intlPassportExpiry: '2027-01-07', phone: '+380 67 000 00 01' }),
   emp({ id: 'e15', firstName: 'Olena', lastName: 'Kovalenko', position: 'Frontend Developer', departmentId: 'dev', officeType: 'External', country: 'Ukraine', city: 'Cherkasy', employment: 'Project-based', managerId: 'e14', workFrom: '2025-01-04' }),
@@ -185,10 +191,10 @@ export const notifications: Notification[] = [
   { id: 'n3', to: 'hr', text: 'Iryna Savchuk requests Paid vacation', meta: 'Vacation', link: '/admin/vacation/requests', read: false, createdAt: '2026-11-27T08:10:00', fromId: 'e16' },
   { id: 'n4', to: 'hr', text: 'Jonas Becker requests Unpaid leave', meta: 'Vacation', link: '/admin/vacation/requests', read: false, createdAt: '2026-11-27T08:30:00', fromId: 'e11' },
   { id: 'n5', to: 'hr', text: 'Ihor Melnyk: international passport expires in 41 days', meta: 'Documents', link: '/admin/employees/e14/documents', read: true, createdAt: '2026-11-26T09:00:00', fromId: 'e14' },
-  { id: 'n7', to: 'e1', text: 'HR asks you to add your international passport expiry date', meta: 'Profile', link: '/me/profile', read: false, createdAt: '2026-11-27T10:00:00', fromId: 'e8' },
+  { id: 'n7', to: 'e1', text: 'HR asks you to add your international passport expiry date', meta: 'Profile', link: '/me/profile', read: false, createdAt: '2026-11-27T10:00:00' },
   { id: 'n8', to: 'e1', text: 'Year-end party 2026: save the date', meta: 'News', link: '/me/news/p1', read: true, createdAt: '2026-11-26T08:00:00' },
   { id: 'n9', to: 'e1', text: 'It’s Serhii Sakovskyi’s birthday today 🎉', meta: 'Birthdays', link: '/me', read: true, createdAt: '2026-11-27T07:00:00', fromId: 'e21' },
-  { id: 'n10', to: 'e1', text: 'Your vacation Aug 11 – Aug 22 was approved', meta: 'Vacation', link: '/me/vacation', read: true, createdAt: '2026-08-02T09:00:00', fromId: 'e12' },
+  { id: 'n10', to: 'e1', text: 'Your vacation Aug 11 – Aug 22 was approved', meta: 'Vacation', link: '/me/vacation', read: true, createdAt: '2026-08-02T09:00:00' },
 ]
 
 export const history: HistoryEvent[] = [

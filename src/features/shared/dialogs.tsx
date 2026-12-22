@@ -1,5 +1,5 @@
 /** Dialogs shared by HR and employee flows. Each one calls exactly one store action on submit. */
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePortal } from '../../store/PortalStore'
 import { useSession } from '../../lib/session'
 import type { DocumentType, EmployeeDocument, LeaveType, ProfileChange } from '../../types'
@@ -9,6 +9,8 @@ import { Alert, Avatar, Button, Icon } from '../../components/ui/basics'
 import { Checkbox, Radio, SelectField, TextArea, TextField, Toggle } from '../../components/ui/forms'
 import { Segment } from '../../components/ui/navigation'
 import { Dialog, Drawer } from '../../components/ui/overlays'
+import { checkFile, keepFile } from '../../lib/files'
+import { FilePreview, PreviewDialog } from './preview'
 
 const LEAVE_TYPES: LeaveType[] = ['Paid vacation', 'Sick leave', 'Unpaid leave']
 
@@ -52,7 +54,7 @@ export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; o
   const { state, actions } = usePortal()
   const r = state.leaveRequests.find(x => x.id === requestId)!
   const e = state.employees.find(x => x.id === r.employeeId)!
-  const { canApprove, approverName } = useSession()
+  const { canApprove } = useSession()
   const [decision, setDecision] = useState<'approve' | 'decline'>('approve')
   const [reason, setReason] = useState('')
   const bal = balance(e, state.leaveRequests)
@@ -64,7 +66,7 @@ export function ReviewLeaveDrawer({ requestId, onClose }: { requestId: string; o
       {!canApprove || r.status !== 'pending' ? null : decision === 'approve' ? <Button variant="primary" icon="check" onClick={submit}>Approve</Button> : <Button variant="danger" icon="close" disabled={!reason.trim()} onClick={submit}>Decline request</Button>}</>}>
       <div className="row"><Avatar text={initials(e)} /><div className="col gap-4"><b className="t-small-m">{fullName(e)}</b><span className="t-caption c-secondary">{e.position} · {e.officeType}</span></div></div>
       <div className="card">{rows.map(([k, v]) => <div key={k} className="list-row"><span className="t-small c-secondary" style={{ width: 140 }}>{k}</span><b className="t-small-m">{v}</b></div>)}</div>
-      {r.status === 'pending' && !canApprove ? <Alert tone="info" icon="hourglass_top" title={`Waiting for ${approverName}`}>Only {approverName} approves vacation requests and profile changes.</Alert>
+      {r.status === 'pending' && !canApprove ? <Alert tone="info" icon="hourglass_top" title="Waiting for approval">You can see the request, but only the approver can approve or decline it.</Alert>
       : r.status === 'pending' ? <>
         <div className="col"><span className="t-small-m">Decision</span>
           <Segment block items={[{ value: 'approve', label: 'Approve' }, { value: 'decline', label: 'Decline' }]} value={decision} onChange={setDecision} /></div>
@@ -117,12 +119,13 @@ export function RejectDocumentDialog({ doc, onClose }: { doc: EmployeeDocument; 
   const [comment, setComment] = useState('')
   const [again, setAgain] = useState(true)
   const [due, setDue] = useState(addDays(today(), 11))
+  const [preview, setPreview] = useState(false)
   return (
     <Dialog title={`Reject document · ${doc.name}`} subtitle={`${e.firstName} gets your comment${again ? ' and a request to upload the document again' : ''}.`} onClose={onClose}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="danger" icon="close" disabled={!comment.trim()} onClick={() => { actions.decideDocument(doc.id, 'rejected', { comment: `${reason}: ${comment}`, requestNew: again, dueDate: due }); onClose() }}>{again ? 'Reject and request again' : 'Reject'}</Button></>}>
       <div className="row" style={{ padding: '10px 12px', background: 'var(--color-bg-subtle)', borderRadius: 6 }}>
         <Icon name="description" /><div className="grow col gap-4"><b className="t-small-m">{doc.fileName}</b><span className="t-caption c-secondary">{doc.sizeKb} KB · uploaded {doc.uploadedAt ? dmy(doc.uploadedAt.slice(0, 10)) : ''}</span></div>
-        <Button variant="ghost" size="s" icon="visibility" onClick={() => alert('File preview opens here')}>Open</Button>
+        <Button variant="ghost" size="s" icon="visibility" onClick={() => setPreview(true)}>Preview</Button>
       </div>
       <div className="col"><span className="t-small-m c-secondary">Reason</span>{REJECT_REASONS.map(r => <Radio key={r} name="reason" label={r} checked={reason === r} onChange={() => setReason(r)} />)}</div>
       <TextArea label={`Comment for ${e.firstName} *`} value={comment} onChange={ev => setComment(ev.target.value)} placeholder="e.g. The scan is cut off on the right side" help="Required. Visible to the employee." />
@@ -130,6 +133,7 @@ export function RejectDocumentDialog({ doc, onClose }: { doc: EmployeeDocument; 
         <span className="grow"><Toggle label="Request a new upload" checked={again} onChange={ev => setAgain(ev.target.checked)} /></span>
         {again && <TextField label="Due date" type="date" value={due} onChange={ev => setDue(ev.target.value)} style={{ width: 180 }} />}
       </div>
+      {preview && <PreviewDialog doc={doc} onClose={() => setPreview(false)} />}
     </Dialog>
   )
 }
@@ -141,22 +145,35 @@ export function UploadDialog({ employeeId, by, type, onClose }: { employeeId: st
   const e = state.employees.find(x => x.id === employeeId)!
   const [docType, setDocType] = useState<DocumentType>(type ?? 'Residence permit')
   const [name, setName] = useState('')
-  const [file, setFile] = useState<{ name: string; size: number } | null>(null)
+  const [file, setFile] = useState<{ name: string; size: number; url: string } | null>(null)
+  const [error, setError] = useState('')
+  const kept = useRef(false)
+  useEffect(() => () => { if (file && !kept.current) URL.revokeObjectURL(file.url) }, [file])
   const [valid, setValid] = useState('')
   const [over, setOver] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const needsExpiry = ['International passport', 'Residence permit', 'Passport'].includes(docType)
-  const pick = (f?: File | null) => f && setFile({ name: f.name, size: Math.max(1, Math.round(f.size / 1024)) })
+  const pick = (f?: File | null) => {
+    if (!f) return
+    const problem = checkFile(f); setError(problem)
+    if (!problem) setFile({ name: f.name, size: Math.max(1, Math.round(f.size / 1024)), url: URL.createObjectURL(f) })
+  }
+  const submit = () => {
+    const fileId = crypto.randomUUID?.() ?? String(Date.now())
+    kept.current = true; keepFile(fileId, file!.url)
+    actions.uploadDocument({ employeeId, type: docType, name: docType === 'Other' ? name : undefined, fileName: file!.name, fileId, sizeKb: file!.size, validUntil: valid || undefined }, by); onClose()
+  }
   return (
     <Dialog title={by === 'hr' ? `Upload document for ${e.firstName}` : `Upload ${docType === 'Other' ? 'document' : docType}`} subtitle={by === 'hr' ? 'The file is added as approved — no review needed.' : 'PDF, JPG or PNG · up to 10 MB. HR will check it.'} onClose={onClose}
-      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" icon="upload" disabled={!file || (docType === 'Other' && !name)} onClick={() => { actions.uploadDocument({ employeeId, type: docType, name: docType === 'Other' ? name : undefined, fileName: file!.name, sizeKb: file!.size, validUntil: valid || undefined }, by); onClose() }}>Upload</Button></>}>
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" icon="upload" disabled={!file || (docType === 'Other' && !name)} onClick={submit}>Upload</Button></>}>
       {!type && <SelectField label="Document type" value={docType} onChange={ev => setDocType(ev.target.value as DocumentType)} options={DOC_TYPES} />}
       {docType === 'Other' && <TextField label="Name *" value={name} onChange={ev => setName(ev.target.value)} placeholder="e.g. Certificate of employment" />}
-      <div className={`drop-zone ${over ? 'over' : ''}`} onClick={() => input.current?.click()} onDragOver={ev => { ev.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={ev => { ev.preventDefault(); setOver(false); pick(ev.dataTransfer.files[0]) }}>
+      {!file && <div className={`drop-zone ${over ? 'over' : ''}`} onClick={() => input.current?.click()} onDragOver={ev => { ev.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={ev => { ev.preventDefault(); setOver(false); pick(ev.dataTransfer.files[0]) }}>
         <Icon name="upload" color="var(--color-icon-brand)" /><b className="t-small-m">Drop a file or browse</b><span className="t-caption c-tertiary">PDF, JPG, PNG · up to 10 MB</span>
         <input ref={input} type="file" hidden accept=".pdf,.jpg,.jpeg,.png" onChange={ev => pick(ev.target.files?.[0])} />
-      </div>
-      {file && <div className="row card" style={{ padding: '8px 10px' }}><Icon name="description" /><span className="grow t-small">{file.name} · {file.size} KB</span><button className="icon-btn plain" aria-label="Remove file" onClick={() => setFile(null)}><Icon name="close" /></button></div>}
+      </div>}
+      {error && <Alert tone="danger" title="The file was not added">{error}</Alert>}
+      {file && <div className="card"><FilePreview url={file.url} fileName={file.name} compact /><div className="row" style={{ padding: '8px 10px' }}><Icon name="description" /><span className="grow t-small truncate" style={{ minWidth: 0 }}>{file.name} · {file.size} KB</span><button className="icon-btn plain" aria-label="Remove file" onClick={() => setFile(null)}><Icon name="close" /></button></div></div>}
       {needsExpiry && <TextField label="Valid until" type="date" value={valid} onChange={ev => setValid(ev.target.value)} help="Used for expiry reminders" />}
     </Dialog>
   )

@@ -2,23 +2,25 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
-import type { Employee, Employment, OfficeType, Role } from '../../types'
+import type { Employee, Employment, OfficeType } from '../../types'
 import { fullName } from '../../lib/selectors'
+import { useSession } from '../../lib/session'
 import { today } from '../../lib/date'
 import { Alert, Button, Card, Icon } from '../../components/ui/basics'
-import { Checkbox, SelectField, TextField, Toggle } from '../../components/ui/forms'
+import { SelectField, TextField, Toggle } from '../../components/ui/forms'
 import { Segment } from '../../components/ui/navigation'
 import { PageHeader } from '../shared/parts'
 
-type Draft = { firstName: string; lastName: string; email: string; phone: string; position: string; departmentId: string; managerId: string; officeType: OfficeType; employment: Employment; country: Employee['country']; city: string; workFrom: string; birthday: string; roles: Role[] }
+type Draft = { firstName: string; lastName: string; email: string; phone: string; position: string; departmentId: string; managerId: string; officeType: OfficeType; employment: Employment; country: Employee['country']; city: string; workFrom: string; birthday: string; roleId: string }
 
 export function AddEmployee() {
   const { state, actions } = usePortal()
   const nav = useNavigate()
+  const isAdmin = !!useSession().role?.system
   const [step, setStep] = useState<1 | 2>(1)
   const [invite, setInvite] = useState(true)
   const [touched, setTouched] = useState(false)
-  const [d, setD] = useState<Draft>({ firstName: '', lastName: '', email: '', phone: '', position: '', departmentId: 'dev', managerId: '', officeType: 'Internal', employment: 'Full-time', country: 'Germany', city: 'Dortmund', workFrom: today(), birthday: '1995-01-01', roles: ['employee'] })
+  const [d, setD] = useState<Draft>({ firstName: '', lastName: '', email: '', phone: '', position: '', departmentId: 'dev', managerId: '', officeType: 'Internal', employment: 'Full-time', country: 'Germany', city: 'Dortmund', workFrom: today(), birthday: '1995-01-01', roleId: '' })
   const set = (k: keyof Draft) => (ev: { target: { value: string } }) => setD(x => ({ ...x, [k]: ev.target.value }))
   const required: (keyof Draft)[] = ['firstName', 'lastName', 'email', 'position']
   const err = (k: keyof Draft) => touched && !d[k] ? 'error' as const : 'default' as const
@@ -26,7 +28,7 @@ export function AddEmployee() {
   const docs = state.documentRules[d.officeType].filter(r => r.kind === 'Document' && r.required && (!r.countries || r.countries.includes(d.country)))
   const next = () => { setTouched(true); if (valid) setStep(2) }
   const create = () => {
-    const id = actions.addEmployee({ ...d, managerId: d.managerId || undefined, address: '' })
+    const id = actions.addEmployee({ ...d, managerId: d.managerId || undefined, roleId: d.roleId || undefined, address: '' })
     nav(`/admin/employees/${id}`)
   }
   return (
@@ -63,10 +65,7 @@ export function AddEmployee() {
         <div className="row end"><Button onClick={() => nav('/admin/employees')}>Cancel</Button><Button variant="primary" icon="arrow_forward" onClick={next}>Next</Button></div>
       </> : <>
         <Card title="Portal access" pad>
-          <div className="row wrap" style={{ gap: 20 }}>
-            {(['employee', 'office-manager', 'hr', 'admin'] as Role[]).map(r => <Checkbox key={r} label={{ employee: 'Employee', 'office-manager': 'Office manager', hr: 'HR', admin: 'Administrator' }[r]} checked={d.roles.includes(r)} disabled={r === 'employee'}
-              onChange={ev => setD(x => ({ ...x, roles: ev.target.checked ? [...x.roles, r] : x.roles.filter(y => y !== r) }))} />)}
-          </div>
+          <SelectField label="Portal role" className="role-select" value={d.roleId} disabled={!isAdmin} onChange={set('roleId')} options={[{ value: '', label: 'No role' }, ...state.roles.map(r => ({ value: r.id, label: r.name }))]} help="Without a role the employee sees only My space." />
         </Card>
         <Card title={`Checklist for ${d.officeType} · ${d.country}`} pad>
           <p className="t-small c-secondary" style={{ marginBottom: 8 }}>{d.firstName || 'The employee'} sees these items as tasks after the first sign-in.</p>

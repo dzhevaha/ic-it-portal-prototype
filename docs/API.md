@@ -9,11 +9,13 @@ A proposal derived from the prototype. Types are in `src/types.ts`; every action
 - Errors: `400` invalid input, `401` not signed in, `403` not allowed, `404` not found, `409` already decided or changed by someone else.
 - The change, its history entry and its notifications belong in one transaction.
 
+**Access in the tables below:** "HR", "office manager" mean a role that opens the matching section (Employees, Vacation, News & posts, IT Assets), "admin" means the built-in Administrator role. See HANDOFF section 5.
+
 ## Reading
 
 | Endpoint | Returns | Access |
 |---|---|---|
-| `GET /me` | Current employee, roles, `canApprove`, approver's name | everyone |
+| `GET /me` | Current employee, role with sections, `canApprove` | everyone |
 | `GET /employees?status=&office=&department=&q=` | `Employee[]` | HR, admin, approver (read) |
 | `GET /employees/:id` | `Employee` | HR, admin, approver, own record |
 | `GET /employees/:id/documents` | `EmployeeDocument[]` | HR, admin, own |
@@ -25,6 +27,7 @@ A proposal derived from the prototype. Types are in `src/types.ts`; every action
 | `GET /assets?type=&assignedTo=` | `Asset[]` | HR, admin; otherwise own |
 | `GET /notifications` | `Notification[]` | own |
 | `GET /holidays?country=&year=` | `{ date, name }[]` | everyone |
+| `GET /roles` | `PortalRole[]` | Administrator; names only: section Employees |
 | `GET /departments` | `Department[]` | everyone |
 | `GET /settings/document-rules`, `/settings/integrations` | Rules per office type, `Integration[]` | rules: HR, admin; integrations: admin |
 
@@ -57,10 +60,12 @@ Employees also see colleagues who are out and birthdays on their dashboard. Retu
 | `markRead(id)` / `markAllRead()` | `POST /notifications/:id/read`, `/notifications/read-all` | Own |
 | `setRule(office, item, patch)` | `PATCH /settings/document-rules` | Admin |
 | `saveDepartment(d)` / `deleteDepartment(id)` | `POST`, `PUT`, `DELETE /departments/:id` | Admin. `409` if it has active employees |
-| `setRoles(employeeId, roles)` | `PUT /employees/:id/roles` | Admin. Nobody can remove their own administrator role |
+| `saveRole(role, memberIds)` | `POST /roles`, `PUT /roles/:id` | Administrator. Unique name, at least one section. `memberIds` = complete list of employees with the role; it replaces their previous role. Sections of the built-in role are fixed |
+| `deleteRole(id)` | `DELETE /roles/:id` | Administrator. Not the built-in role; its employees are left without a role |
+| `updateEmployee(id, { roleId })` | `PUT /employees/:id/role` | Administrator. `null` removes the role. `403` for the own role |
 | `setIntegration(id, connected)` | `/settings/integrations/:id` | Admin |
 
-Not in the store yet, but there are buttons for them: sign out, send login link, reset portal access, sync now, file preview and download. Personal settings (language, notifications, privacy) are kept in the browser and need `GET` / `PATCH /me/settings`.
+Not in the store yet, but there are buttons for them: sign out, send login link, reset portal access, sync now, download of demo documents. Personal settings (language, notifications, privacy) are kept in the browser and need `GET` / `PATCH /me/settings`.
 
 `resetDemo` exists only for the prototype; remove it.
 

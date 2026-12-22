@@ -1,5 +1,5 @@
 /** Pure functions that derive UI data from the store state. Keep business rules here, not in components. */
-import type { Employee, EmployeeDocument, LeaveRequest } from '../types'
+import type { Employee, EmployeeDocument, LeaveRequest, PortalRole, Section } from '../types'
 import { VACATION_DAYS_PER_YEAR, type Rule } from '../data/seed'
 import { today } from './date'
 
@@ -56,3 +56,16 @@ export const statusTone = (s: string) =>
   ({ pending: 'warning', approved: 'success', declined: 'danger', cancelled: 'neutral', review: 'warning', rejected: 'danger', missing: 'accent' } as Record<string, string>)[s] ?? 'neutral'
 export const statusLabel = (s: string) =>
   ({ pending: 'Pending', approved: 'Approved', declined: 'Declined', cancelled: 'Cancelled', review: 'To review', rejected: 'Rejected', missing: 'Missing' } as Record<string, string>)[s] ?? s
+
+/** Sections a role can open, in menu order. */
+export const SECTIONS: { id: Section; label: string }[] = [
+  { id: 'employees', label: 'Employees' }, { id: 'vacation', label: 'Vacation' }, { id: 'news', label: 'News & posts' }, { id: 'assets', label: 'IT Assets' },
+]
+export const sectionNames = (r: PortalRole) => [...SECTIONS.filter(s => r.sections.includes(s.id)).map(s => s.label), ...(r.system ? ['Settings'] : [])].join(' · ')
+
+/** Can the role open this /admin path? Dashboard, Inbox and the personal pages are open to everyone in the admin area; Settings only to Administrator. */
+export const canOpen = (role: PortalRole | undefined, path: string) => {
+  if (path === '/admin/settings' || path.startsWith('/admin/settings/')) return !!role?.system
+  const s = SECTIONS.find(x => path === `/admin/${x.id}` || path.startsWith(`/admin/${x.id}/`))
+  return !s || !!role?.sections.includes(s.id)
+}

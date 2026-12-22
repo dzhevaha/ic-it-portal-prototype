@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
-import { APPROVER_ID, CURRENT_EMPLOYEE_ID } from '../../data/seed'
+import { CURRENT_EMPLOYEE_ID } from '../../data/seed'
 import type { Employee, EmployeeDocument, LeaveRequest } from '../../types'
 import { balance, completeness, fullName, initials, leaveIcon, missingFields, statusLabel, statusTone } from '../../lib/selectors'
 import { ago, dmy, range, today } from '../../lib/date'
@@ -33,12 +33,11 @@ export function MeVacation() {
   const mine = state.leaveRequests.filter(r => r.employeeId === ME)
   const list = mine.filter(r => filter === 'all' || (filter === 'upcoming' ? r.to >= today() : r.to < today())).sort((a, c) => (filter === 'upcoming' ? a.from.localeCompare(c.from) : c.from.localeCompare(a.from)))
   const declined = mine.filter(r => r.status === 'declined' && r.to >= today())
-  const approver = state.employees.find(e => e.id === APPROVER_ID)
   return (
     <div className="page">
-      <PageHeader title="Vacation" subtitle={`${b.entitlement} paid days a year · approved by ${fullName(approver)}`} actions={<Button variant="primary" icon="add" onClick={() => setLeave(true)}>New request</Button>} />
+      <PageHeader title="Vacation" subtitle={`${b.entitlement} paid days a year`} actions={<Button variant="primary" icon="add" onClick={() => setLeave(true)}>New request</Button>} />
       <VacationStats employeeId={ME} />
-      {declined.map(r => <CommentCard key={r.id} title={`${r.type} ${range(r.from, r.to, false)} was declined`} meta={`${r.days} working day${r.days === 1 ? '' : 's'} · decided ${r.decidedAt ? ago(r.decidedAt) : ''}`} comment={r.decisionComment ?? 'No comment'} authorId={r.decidedBy}
+      {declined.map(r => <CommentCard key={r.id} title={`${r.type} ${range(r.from, r.to, false)} was declined`} meta={`${r.days} working day${r.days === 1 ? '' : 's'} · decided ${r.decidedAt ? ago(r.decidedAt) : ''}`} comment={r.decisionComment ?? 'No comment'}
         actions={<><Button size="s" variant="primary" icon="edit_calendar" onClick={() => setLeave(true)}>Request other dates</Button><Button size="s" variant="ghost" onClick={() => setParams({ r: r.id })}>Details</Button></>} />)}
       <section className="card">
         <div className="card-head"><h3 className="t-h3">My requests</h3><Segment items={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'past', label: 'Past' }, { value: 'all', label: 'All' }]} value={filter} onChange={setFilter} /></div>
@@ -53,16 +52,14 @@ export function MeVacation() {
 }
 
 function RequestDrawer({ r, onClose, onCancel, onRetry }: { r: LeaveRequest; onClose: () => void; onCancel: () => void; onRetry: () => void }) {
-  const { state } = usePortal()
-  const approver = state.employees.find(e => e.id === (r.decidedBy ?? APPROVER_ID))
-  const steps = [{ t: 'Request sent', d: dmy(r.createdAt.slice(0, 10)), done: true }, { t: r.status === 'pending' ? `Waiting for ${fullName(approver)}` : r.status === 'cancelled' ? 'Cancelled by you' : `${statusLabel(r.status)} by ${fullName(approver)}`, d: r.decidedAt ? dmy(r.decidedAt.slice(0, 10)) : '', done: r.status !== 'pending' }]
+  const steps = [{ t: 'Request sent', d: dmy(r.createdAt.slice(0, 10)), done: true }, { t: r.status === 'pending' ? 'Waiting for approval' : r.status === 'cancelled' ? 'Cancelled by you' : statusLabel(r.status), d: r.decidedAt ? dmy(r.decidedAt.slice(0, 10)) : '', done: r.status !== 'pending' }]
   const canCancel = r.status === 'pending' || (r.status === 'approved' && r.from > today())
   return (
     <Drawer title={r.type} onClose={onClose} footer={<>{canCancel && <Button variant="danger" icon="close" onClick={onCancel}>Cancel request</Button>}<span className="grow" />{r.status === 'declined' ? <Button variant="primary" icon="edit_calendar" onClick={onRetry}>Request other dates</Button> : <Button onClick={onClose}>Close</Button>}</>}>
       <div className="row"><span className="file-tile brand"><Icon name={leaveIcon(r.type)} /></span><div className="grow col gap-4"><b className="t-h3">{range(r.from, r.to)}</b><span className="t-small c-secondary">{r.days} working day{r.days === 1 ? '' : 's'}{r.halfDay ? ' · half day' : ''}</span></div><Badge tone={statusTone(r.status)} dot>{statusLabel(r.status)}</Badge></div>
       {r.note && <div className="card list-row"><span className="t-small c-secondary" style={{ width: 90 }}>Note</span><span className="t-small">{r.note}</span></div>}
       <div className="col" style={{ gap: 0 }}>{steps.map((s, i) => <div key={i} className="row-top" style={{ gap: 10, paddingBottom: 14 }}><Icon name={s.done ? 'check_circle' : 'radio_button_unchecked'} color={s.done ? 'var(--color-icon-success)' : 'var(--color-icon-tertiary)'} /><div className="col gap-4"><span className="t-small-m">{s.t}</span>{s.d && <span className="t-caption c-tertiary">{s.d}</span>}</div></div>)}</div>
-      {r.status === 'declined' && <CommentCard title="Reason" comment={r.decisionComment ?? 'No comment'} authorId={r.decidedBy} />}
+      {r.status === 'declined' && <CommentCard title="Reason" comment={r.decisionComment ?? 'No comment'} />}
     </Drawer>
   )
 }
@@ -108,7 +105,7 @@ export function MyProfile() {
           <span className={`t-small-m ${c.percent < 100 ? 'c-accent' : 'c-secondary'}`}>Profile {c.percent}% complete{c.missing ? ` · ${c.missing} item${c.missing > 1 ? 's' : ''} missing` : ''}</span></div>
         {!mobile && <Button icon="edit_note" onClick={() => setParams({ hr: '1' })}>Request change to HR data</Button>}
       </section>
-      {rejected.map(r => <CommentCard key={r.id} title={`Your ${r.label.toLowerCase()} change was rejected`} meta={`You asked: ${r.newValue}`} comment={r.comment ?? ''} authorId={APPROVER_ID} actions={<Button size="s" onClick={() => document.getElementById(`f-${r.field}`)?.focus()}>Correct and resend</Button>} />)}
+      {rejected.map(r => <CommentCard key={r.id} title={`Your ${r.label.toLowerCase()} change was rejected`} meta={`You asked: ${r.newValue}`} comment={r.comment ?? ''} actions={<Button size="s" onClick={() => document.getElementById(`f-${r.field}`)?.focus()}>Correct and resend</Button>} />)}
       {pending.length > 0 && <Alert tone="info" icon="hourglass_top" title={`${pending.length} change${pending.length > 1 ? 's' : ''} waiting for approval`}>{pending.map(p => `${p.label}: ${p.newValue}`).join(' · ')}. Sent {ago(pending[0].createdAt)}.</Alert>}
       <Card title="Personal & payroll data" pad>
         <p className="t-caption c-secondary" style={{ marginTop: -8, marginBottom: 12 }}>You can edit these fields. Changes are applied after approval.</p>
@@ -156,7 +153,6 @@ function HrChangeDialog({ onClose, options }: { onClose: () => void; options: [s
   const [field, setField] = useState(options[0][0])
   const [value, setValue] = useState('')
   const [why, setWhy] = useState('')
-  const { approverName } = useSession()
   const current = options.find(o => o[0] === field)?.[1] ?? ''
   // Fields that store an id or a fixed value are chosen from a list, so the approved change writes a valid value.
   const choices: Record<string, { value: string; label: string }[]> = {
@@ -169,7 +165,7 @@ function HrChangeDialog({ onClose, options }: { onClose: () => void; options: [s
   const shown = list?.find(o => o.value === value)?.label ?? (field === 'Work from' ? dmy(value) : value.trim())
   const keyOf: Record<string, keyof Employee> = { Position: 'position', Department: 'departmentId', Manager: 'managerId', 'Office type': 'officeType', Employment: 'employment', 'Work from': 'workFrom', 'Work e-mail': 'email', Extension: 'extension', Passport: 'passport', 'Residence permit': 'residencePermit' }
   return (
-    <Dialog title="Request change to HR data" subtitle={`${approverName} approves the change or replies with a comment.`} onClose={onClose}
+    <Dialog title="Request change to HR data" subtitle="The change is applied after approval. If it is rejected, you get a comment." onClose={onClose}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" icon="send" disabled={!value.trim()} onClick={() => { actions.submitProfileChanges(ME, [{ field: keyOf[field], label: field, oldValue: current, newValue: shown, value: value.trim(), note: why.trim() || undefined }]); onClose() }}>Send request</Button></>}>
       <SelectField label="What should change" value={field} onChange={ev => { setField(ev.target.value); setValue('') }} options={options.map(o => o[0])} help={`Now: ${current}`} />
       {list ? <SelectField label="New value *" value={value} onChange={ev => setValue(ev.target.value)} options={[{ value: '', label: 'Choose' }, ...list.filter(o => o.label !== current)]} />
@@ -195,7 +191,7 @@ export function MyDocuments() {
   return (
     <div className="page">
       <PageHeader title="My documents" subtitle={`${done} of ${required.length} required documents provided · ${me.officeType} · ${me.country}`} actions={<Button variant="primary" icon="upload" onClick={() => setUpload({})}>Upload document</Button>} />
-      {required.filter(d => d.status === 'rejected').map(d => <CommentCard key={d.id} title={`${d.name} was rejected`} meta={d.dueDate ? `Please upload a new file by ${dmy(d.dueDate)}` : undefined} comment={d.comment ?? ''} authorId="e8" actions={<Button size="s" variant="primary" icon="upload" onClick={() => setUpload({ type: d.type })}>Upload again</Button>} />)}
+      {required.filter(d => d.status === 'rejected').map(d => <CommentCard key={d.id} title={`${d.name} was rejected`} meta={d.dueDate ? `Please upload a new file by ${dmy(d.dueDate)}` : undefined} comment={d.comment ?? ''} actions={<Button size="s" variant="primary" icon="upload" onClick={() => setUpload({ type: d.type })}>Upload again</Button>} />)}
       <section className="card">
         <div className="card-head"><h3 className="t-h3">Required by HR</h3><span className="t-mono c-secondary">{done}/{required.length}</span></div>
         <div className="bar" style={{ margin: '0 16px 12px' }}><span style={{ width: `${(done / Math.max(1, required.length)) * 100}%` }} /></div>

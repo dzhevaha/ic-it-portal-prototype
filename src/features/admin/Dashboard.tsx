@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
-import { useCounters } from '../../lib/session'
+import { useCounters, useSession } from '../../lib/session'
 import { absenceOn, completeness } from '../../lib/selectors'
 import { diffDays, longDay, range, today } from '../../lib/date'
 import { Badge, Button, Card, Icon } from '../../components/ui/basics'
@@ -40,7 +40,7 @@ export function AdminDashboard() {
   return (
     <div className="page">
       <div className="page-head">
-        <div className="titles col gap-4"><span className="t-label c-tertiary">{longDay(today())}</span><h1 className="t-display">Good morning, Nataliia</h1></div>
+        <div className="titles col gap-4"><span className="t-label c-tertiary">{longDay(today())}</span><h1 className="t-display">Good morning, {useSession().user.firstName}</h1></div>
         <div className="row hide-mobile"><Button icon="campaign" onClick={() => nav('/admin/news?new=1')}>New post</Button><Button variant="primary" icon="person_add" onClick={() => nav('/admin/employees/new')}>Add employee</Button></div>
       </div>
       <div className="stats">

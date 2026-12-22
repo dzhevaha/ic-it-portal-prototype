@@ -43,9 +43,9 @@ Switch users in the prototype: *My space / HR admin* in the sidebar changes betw
 | Sign-in | None; the URL decides the user | SSO (the design assumes Microsoft 365) |
 | Current user | Constants `CURRENT_HR_ID`, `CURRENT_EMPLOYEE_ID` | From the session |
 | Approver | Constant `APPROVER_ID` (Illya Tkachuk) | Server setting or permission |
-| Permissions | Only the approve buttons are restricted | Enforced by the API, see section 5 |
+| Permissions | The role filters the menu and blocks pages; approve buttons are for the approver only. Dashboard, Inbox and search are not filtered | Enforced by the API, see section 5 |
 | Date | Fixed: 27.11.2026 (`DEMO_TODAY`) | Server date; fix the time zone rules |
-| Files | Only name and size are stored | Private file storage; preview and download |
+| Files | An uploaded file is kept in the browser tab and can be previewed until reload (`src/lib/files.ts`); demo documents show a sample page | Private file storage; preview and download links |
 | Notifications | In the app only; `hr` is one shared inbox | Per user, plus e-mail |
 | Social posts, integrations | Static examples | LinkedIn / Facebook / Instagram / Microsoft 365 |
 | Public holidays | A few December 2026 dates | Complete calendar per country and year |
@@ -53,16 +53,16 @@ Switch users in the prototype: *My space / HR admin* in the sidebar changes betw
 | Undo in toasts | Restores a snapshot of the whole state | A reverse API call, or remove it |
 | Scheduled posts, document due dates, expiry warnings | Nothing runs on a timer | Background jobs |
 
-Buttons that only show a browser `alert()`: file preview, download, send login link, reset portal access, sync now, sign out. Find them with `grep -rn "alert(" src`.
+Buttons that only show a browser `alert()`: download of demo documents, send login link, reset portal access, sync now, sign out. Find them with `grep -rn "alert(" src`.
 
-Also known: when an employee deletes a document, the text says HR is notified, but no notification is created. The rule "You can't remove your own Administrator role" is tied to one demo user. The Inbox *Done* tab is built from current records, not from an audit log.
+Also known: when an employee deletes a document, the text says HR is notified, but no notification is created. The Inbox *Done* tab is built from current records, not from an audit log.
 
 ## 4. Path to staging
 
 1. **Backend and database** from `src/types.ts` and [API.md](API.md).
-2. **Sign-in.** Replace `src/lib/session.ts` with the real session. Show the *My space / HR admin* switch only to people with an HR, office manager or administrator role. Remove the *Demo: sign in as…* menu items (`src/components/layout/AppShell.tsx`) and *Reset demo data* (Settings).
+2. **Sign-in.** Replace `src/lib/session.ts` with the real session. Show the *My space / HR admin* switch only to people with a portal role. Remove the *Demo: sign in as…* menu items (`src/components/layout/AppShell.tsx`) and *Reset demo data* (Settings).
 3. **Connect the store.** All changes go through `createActions` in `src/store/PortalStore.tsx`. Replace each body with an API call. The store is synchronous today, so add **loading, error and retry states**: they are not in the prototype or in Figma.
-4. **Hard-coded users.** `src/features/me/*` uses `CURRENT_EMPLOYEE_ID`; replace it with the session user. `grep -rn "CURRENT_\|APPROVER_ID\|'e8'" src` lists every place.
+4. **Hard-coded users.** `src/features/me/*` uses `CURRENT_EMPLOYEE_ID`; replace it with the session user. `grep -rn "CURRENT_\|APPROVER_ID" src` lists every place.
 5. **Server-side lists.** Employees, inbox and assets are filtered in the browser. This is fine for about 50 people; add paging if the company grows.
 6. **Files:** upload, virus scan, private storage, short-lived download links.
 7. **Notifications and e-mail,** then background jobs.
@@ -74,20 +74,25 @@ There are no automated tests. Start with the rules in section 6.
 
 ## 5. Permissions
 
-The role descriptions come from Settings → Roles. The table is a proposal based on them; confirm it before you build it.
+**A role = a name + the portal sections it opens.** Roles are created and edited in Settings → Roles & access; see `PortalRole` in `src/types.ts`.
 
-| Action | Employee | Office manager | HR | Administrator | Approver |
-|---|---|---|---|---|---|
-| Own profile, documents, vacation; read news | yes | yes | yes | yes | yes |
-| Vacation calendar of the team | – | yes | yes | yes | yes |
-| Manage news | – | yes | yes | yes | – |
-| Employees, documents, IT assets | – | – | yes | yes | read |
-| Review documents | – | – | yes | yes | – |
-| Add an absence for someone | – | – | yes | yes | – |
-| **Approve vacation and profile changes** | – | – | **no** | **no** | **only here** |
-| Settings and roles | – | – | – | yes | – |
+- Sections: Employees (with documents), Vacation, News & posts, IT Assets. A new section of the portal must be added to `Section` and `SECTIONS`.
+- An employee has **one role or none**. Without a role only *My space* is open. Assigning another role replaces the current one.
+- People are added to or removed from a role in the role itself (Settings) or on the employee's profile, card *Access*. The profile shows only the role name; the role cannot be edited there.
+- *Administrator* is built in: all sections and Settings, cannot be deleted. Its name can be changed.
+- Only an administrator gives, changes or removes roles. Nobody can change their own role, so the last administrator cannot lock everybody out.
+- Deleting a role leaves its employees without a role.
+- Role changes are written to the employee's history.
 
-*Approver* is one person in iteration 1: Illya Tkachuk. It is a permission of its own; Illya can hold other roles too, and in the prototype also sees the other HR screens and actions. HR and administrators see "Waiting for Illya Tkachuk" and no buttons. The API must refuse the decision from anyone else.
+| | No role | Role with the section | Administrator | Approver |
+|---|---|---|---|---|
+| Own profile, documents, vacation; read news | yes | yes | yes | yes |
+| Dashboard, Inbox | – | only items of the open sections | yes | requests to approve |
+| Employees / Vacation / News & posts / IT Assets | – | if ticked | yes | by role |
+| **Approve vacation and profile changes** | – | **no** | **no** | **only here** |
+| Settings and roles | – | – | yes | by role |
+
+*Approver* is one person in iteration 1: Illya Tkachuk. It is a permission of its own; Illya can hold other roles too, and in the prototype also sees the other HR screens and actions. Everyone else sees "Waiting for approval" and no buttons. The API must refuse the decision from anyone else.
 
 ## 6. Business rules
 
@@ -109,12 +114,15 @@ The role descriptions come from Settings → Roles. The table is a proposal base
 **Documents**
 - Status: `missing` → `review` → `approved` or `rejected`. An upload by HR is approved immediately.
 - Rejecting can request a new file with a due date. Deleting a required document makes it `missing` again.
-- PDF, JPG or PNG up to 10 MB. The prototype does not enforce the size; the backend must.
+- PDF, JPG or PNG up to 10 MB, checked before upload; the backend must check again.
+- The chosen file is previewed before upload. Every stored document has *Preview*; for a document under review HR can approve or reject from it.
 - Required items depend on office type and, for some, on country: residence permit (Czechia), insurance card and tax class (Germany).
 
 **Completeness %** = 1 − missing items / (required documents + 8). See `completeness` in `src/lib/selectors.ts`.
 
 **IT assets:** type, model, price, purchase date, assigned to. An asset without an employee shows "Not assigned". The employee sees own assets read-only, without *Assigned to*.
+
+**Messages** are impersonal: they say "Waiting for approval", "approved", "rejected" and never name the approver. History (HR only) records who decided.
 
 **Departments:** a department with active employees cannot be deleted.
 
@@ -134,7 +142,7 @@ The portal stores passports, tax ids, IBANs, addresses and sick leave. Before re
 ## 8. Decisions needed from the client
 
 1. Who approves when Illya Tkachuk is away, and who approves Illya's own requests?
-2. Final permissions per role (section 5).
+2. Confirm the role model (section 5): one role per employee, Settings only for Administrator. Must a section also have a read-only level?
 3. Do unused vacation days carry over? How many days does someone get who starts mid-year?
 4. A vacation that crosses New Year: which year's balance? (Now: the year it starts.)
 5. Does sick leave need approval or a certificate? (Now it follows the same approval as vacation.)
@@ -146,11 +154,12 @@ The portal stores passports, tax ids, IBANs, addresses and sick leave. Before re
 ## 9. Acceptance checklist for staging
 
 - [ ] Sign-in works; an employee cannot open `/admin` or another person's data, including by a direct API call.
-- [ ] Employee sends a vacation request → Illya sees it → approves → balance and calendar change, employee is notified.
+- [ ] Employee sends a vacation request → the approver sees it → approves → balance and calendar change, employee is notified.
 - [ ] Decline without a reason is refused; with a reason, the employee sees it.
-- [ ] HR sees "Waiting for Illya Tkachuk" and no buttons; a direct API call by HR is refused.
+- [ ] HR sees "Waiting for approval" and no buttons; a direct API call by HR is refused.
 - [ ] Employee requests another department → after approval the profile shows it.
-- [ ] Document: upload → reject with a due date → upload again → approve.
+- [ ] Role: create with a name and sections → assign to an employee → only these sections open, also by direct link and API → change → remove.
+- [ ] Document: choose a file → preview → upload → HR previews → reject with a due date → upload again → approve.
 - [ ] A new employee gets the required documents for office type and country.
 - [ ] IT asset: add, assign, edit, delete; visible on the employee's profile.
 - [ ] A scheduled post appears at the set time, only for its audience.

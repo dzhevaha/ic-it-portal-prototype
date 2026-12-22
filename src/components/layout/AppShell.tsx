@@ -5,19 +5,20 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { usePortal } from '../../store/PortalStore'
 import { setAdminUser, useCounters, useIsMobile, useSession } from '../../lib/session'
 import { APPROVER_ID, CURRENT_HR_ID } from '../../data/seed'
-import { completeness, fullName, initials } from '../../lib/selectors'
+import { canOpen, completeness, fullName, initials } from '../../lib/selectors'
 import { ago } from '../../lib/date'
-import { Avatar, Count, Icon, IconButton } from '../ui/basics'
+import { Avatar, Count, Empty, Icon, IconButton } from '../ui/basics'
 import { Menu, Popover, Segment } from '../ui/navigation'
 import { Dialog, Toasts } from '../ui/overlays'
 import { Logo, LogoMark } from './Logo'
 import { NewLeaveDialog } from '../../features/shared/dialogs'
 import { useTheme } from '../../lib/theme'
+import type { Section } from '../../types'
 
 interface NavDef { to: string; label: string; icon: string; count?: number; end?: boolean }
 
 function useNav(): { main: NavDef[]; tabs: NavDef[] } {
-  const { mode } = useSession()
+  const { mode, role } = useSession()
   const c = useCounters()
   const { state } = usePortal()
   if (mode === 'admin') {
@@ -28,8 +29,9 @@ function useNav(): { main: NavDef[]; tabs: NavDef[] } {
       { to: '/admin/vacation', label: 'Vacation', icon: 'flight', count: c.pendingLeave },
       { to: '/admin/news', label: 'News & posts', icon: 'article' },
       { to: '/admin/assets', label: 'IT Assets', icon: 'devices' },
-    ]
-    return { main, tabs: [main[0], { ...main[2], label: 'People' }, main[1], main[3], { to: '/admin/me', label: 'Me', icon: 'person' }] }
+    ].filter(n => canOpen(role, n.to))
+    const tab = (to: string, label?: string) => main.filter(n => n.to === to).map(n => ({ ...n, label: label ?? n.label }))
+    return { main, tabs: [...tab('/admin'), ...tab('/admin/employees', 'People'), ...tab('/admin/inbox'), ...tab('/admin/vacation'), { to: '/admin/me', label: 'Me', icon: 'person' }] }
   }
   const me = state.employees.find(e => e.id === 'e1')!
   const missing = completeness(me, state.documents, state.documentRules[me.officeType]).missing
@@ -51,7 +53,7 @@ export function ModeSwitch() {
 }
 
 function UserCard() {
-  const { mode, user, canApprove } = useSession()
+  const { mode, user, canApprove, role } = useSession()
   const { state } = usePortal()
   const nav = useNavigate()
   const pct = mode === 'me' ? completeness(user, state.documents, state.documentRules[user.officeType]).percent : undefined
@@ -61,7 +63,7 @@ function UserCard() {
         <Avatar text={initials(user)} progress={pct} />
         <span className="grow col" style={{ gap: 0 }}>
           <span className="t-small-m truncate">{fullName(user)}</span>
-          <span className={`t-caption ${mode === 'me' ? 'c-accent' : 'c-secondary'}`}>{mode === 'me' ? `Profile · ${pct}%` : canApprove ? 'Approver · Admin' : 'HR · Admin'}</span>
+          <span className={`t-caption truncate ${mode === 'me' ? 'c-accent' : 'c-secondary'}`}>{mode === 'me' ? `Profile · ${pct}%` : `${canApprove ? 'Approver · ' : ''}${role?.name ?? 'No role'}`}</span>
         </span>
         <Icon name="expand_less" />
       </button>
@@ -75,7 +77,7 @@ function UserCard() {
 
 function Sidebar() {
   const { main } = useNav()
-  const { mode, base } = useSession()
+  const { mode, base, role } = useSession()
   return (
     <aside className="sidebar">
       <Link to={base} className="sidebar-logo"><Logo /></Link>
@@ -85,7 +87,7 @@ function Sidebar() {
         {main.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name={n.icon} />{n.label}{n.count ? <Count n={n.count} /> : null}</NavLink>)}
       </nav>
       <div className="sidebar-spacer"><div className="pixel-clip"><PixelDrift /></div></div>
-      <NavLink to={mode === 'admin' ? '/admin/settings' : '/me/settings'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name="tune" />Settings</NavLink>
+      {(mode === 'me' || role?.system) && <NavLink to={mode === 'admin' ? '/admin/settings' : '/me/settings'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name="tune" />Settings</NavLink>}
       <UserCard />
     </aside>
   )
@@ -202,17 +204,18 @@ function Bell() {
 
 function QuickAdd() {
   const nav = useNavigate()
-  const { mode } = useSession()
+  const { mode, role } = useSession()
   // Employee: no header button. Vacation is requested from the "My vacation" card and the Vacation page (mobile: the + button).
-  if (mode === 'me') return null
+  if (mode === 'me' || !role) return null
+  const can = (s: Section) => role.sections.includes(s)
   return (
     <Popover align="right" width={240} trigger={(_, toggle) => <button className="btn btn-primary" onClick={toggle}><Icon name="add" />New</button>}>
       {close => <Menu onClose={close} items={[
-        { label: 'New post', icon: 'campaign', onClick: () => nav('/admin/news?new=1') },
-        { label: 'Add employee', icon: 'person_add', onClick: () => nav('/admin/employees/new') },
-        { label: 'Add absence', icon: 'flight', onClick: () => nav('/admin/vacation?add=1') },
-        { label: 'Upload document', icon: 'upload', onClick: () => nav('/admin/employees?upload=1') },
-        '-', { label: 'Send reminder', icon: 'notifications', onClick: () => nav('/admin/employees?incomplete=1') },
+        ...(can('news') ? [{ label: 'New post', icon: 'campaign', onClick: () => nav('/admin/news?new=1') }] : []),
+        ...(can('employees') ? [{ label: 'Add employee', icon: 'person_add', onClick: () => nav('/admin/employees/new') }] : []),
+        ...(can('vacation') ? [{ label: 'Add absence', icon: 'flight', onClick: () => nav('/admin/vacation?add=1') }] : []),
+        ...(can('employees') ? [{ label: 'Upload document', icon: 'upload', onClick: () => nav('/admin/employees?upload=1') },
+          '-' as const, { label: 'Send reminder', icon: 'notifications', onClick: () => nav('/admin/employees?incomplete=1') }] : []),
       ]} />}
     </Popover>
   )
@@ -273,6 +276,7 @@ function TabBar() {
 }
 
 export function AppShell() {
+  const { mode, role } = useSession()
   const mobile = useIsMobile()
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [pathname])
@@ -281,7 +285,7 @@ export function AppShell() {
       {!mobile && <Sidebar />}
       <div className="main">
         {mobile ? <MobileHeader /> : <Topbar />}
-        <Outlet />
+        {mode === 'me' || canOpen(role, pathname) ? <Outlet /> : <div className="page"><section className="card"><Empty icon="lock" title="No access to this section" text="Your role does not include it. Ask an administrator." /></section></div>}
       </div>
       {mobile && <TabBar />}
       <Toasts />
