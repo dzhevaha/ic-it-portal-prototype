@@ -8,6 +8,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { APPROVER_ID, CURRENT_EMPLOYEE_ID, CURRENT_HR_ID } from '../data/seed'
 import { usePortal } from '../store/PortalStore'
+import { canOpen, cleanPath } from './selectors'
 
 export type Mode = 'admin' | 'me'
 
@@ -21,7 +22,7 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 export function useSession() {
   const { pathname } = useLocation()
   const { state } = usePortal()
-  const mode: Mode = pathname.startsWith('/admin') ? 'admin' : 'me'
+  const mode: Mode = cleanPath(pathname).startsWith('/admin') ? 'admin' : 'me'
   const adminId = useSyncExternalStore(subscribe, getAdminUser)
   const userId = mode === 'admin' ? adminId : CURRENT_EMPLOYEE_ID
   const user = state.employees.find(e => e.id === userId)!
@@ -29,7 +30,9 @@ export function useSession() {
   /** Vacation requests and profile changes are approved by the approver only (iteration 1: one person, APPROVER_ID). */
   const canApprove = mode === 'admin' && userId === APPROVER_ID
   const role = state.roles.find(r => r.id === user.roleId)
-  return { mode, userId, user, inbox, canApprove, role, base: mode === 'admin' ? '/admin' : '/me' }
+  /** What the role may see in the shared places: Dashboard, Inbox, search. The approver always sees the requests to approve. */
+  const sees = { employees: canOpen(role, '/admin/employees'), vacation: canOpen(role, '/admin/vacation') }
+  return { mode, userId, user, inbox, canApprove, role, sees, base: mode === 'admin' ? '/admin' : '/me' }
 }
 
 const query = '(max-width: 767px)'
@@ -45,8 +48,9 @@ export function useIsMobile() {
 /** Counters used in navigation badges. */
 export function useCounters() {
   const { state } = usePortal()
-  const pendingLeave = state.leaveRequests.filter(r => r.status === 'pending').length
-  const pendingChanges = new Set(state.profileChanges.filter(c => c.status === 'pending').map(c => c.employeeId)).size
-  const docsToReview = state.documents.filter(d => d.status === 'review').length
+  const { canApprove, sees } = useSession()
+  const pendingLeave = !sees.vacation && !canApprove ? 0 : state.leaveRequests.filter(r => r.status === 'pending').length
+  const pendingChanges = !sees.employees && !canApprove ? 0 : new Set(state.profileChanges.filter(c => c.status === 'pending').map(c => c.employeeId)).size
+  const docsToReview = !sees.employees ? 0 : state.documents.filter(d => d.status === 'review').length
   return { pendingLeave, pendingChanges, docsToReview, approvals: pendingLeave + pendingChanges + docsToReview }
 }

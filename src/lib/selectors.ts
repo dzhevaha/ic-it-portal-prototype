@@ -63,9 +63,16 @@ export const SECTIONS: { id: Section; label: string }[] = [
 ]
 export const sectionNames = (r: PortalRole) => [...SECTIONS.filter(s => r.sections.includes(s.id)).map(s => s.label), ...(r.system ? ['Settings'] : [])].join(' · ')
 
-/** Can the role open this /admin path? Dashboard, Inbox and the personal pages are open to everyone in the admin area; Settings only to Administrator. */
+/** Same comparison as the router: case-insensitive, no double or trailing slashes. */
+export const cleanPath = (path: string) => path.toLowerCase().replace(/\/{2,}/g, '/').replace(/(.)\/$/, '$1')
+
+/** Dashboard, Inbox and the personal pages are open to everyone in the admin area; their content is filtered by the role. */
+const OPEN_PATHS = ['', 'inbox', 'notifications', 'search', 'me']
+
+/** Can the role open this path? Settings only for Administrator, sections by role, anything unknown under /admin is closed. */
 export const canOpen = (role: PortalRole | undefined, path: string) => {
-  if (path === '/admin/settings' || path.startsWith('/admin/settings/')) return !!role?.system
-  const s = SECTIONS.find(x => path === `/admin/${x.id}` || path.startsWith(`/admin/${x.id}/`))
-  return !s || !!role?.sections.includes(s.id)
+  const [root, page = ''] = cleanPath(path).split('/').slice(1)
+  if (root !== 'admin') return true
+  if (page === 'settings') return !!role?.system
+  return OPEN_PATHS.includes(page) || !!role?.sections.some(s => s === page)
 }

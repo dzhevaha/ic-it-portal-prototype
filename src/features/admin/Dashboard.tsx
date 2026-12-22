@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePortal } from '../../store/PortalStore'
 import { useCounters, useSession } from '../../lib/session'
-import { absenceOn, completeness } from '../../lib/selectors'
+import { absenceOn, canOpen, completeness } from '../../lib/selectors'
 import { diffDays, longDay, range, today } from '../../lib/date'
 import { Badge, Button, Card, Icon } from '../../components/ui/basics'
 import { Tabs } from '../../components/ui/navigation'
@@ -28,6 +28,7 @@ export function AdminDashboard() {
   const { state } = usePortal()
   const nav = useNavigate()
   const c = useCounters()
+  const { user, role, sees } = useSession()
   const [tab, setTab] = useState<InboxFilter>('all')
   const [allBirthdays, setAllBirthdays] = useState(false)
   const active = state.employees.filter(e => e.status === 'active')
@@ -36,19 +37,19 @@ export function AdminDashboard() {
   const expiring = state.documents.filter(d => d.validUntil && diffDays(today(), d.validUntil) <= 60 && diffDays(today(), d.validUntil) >= 0)
   const celebrations = upcomingCelebrations(state.employees)
   const feed = state.posts.filter(p => ['Published', 'Synced'].includes(p.status)).sort((a, b) => b.publishAt.localeCompare(a.publishAt))[0]
-  const counts = { approvals: c.approvals, missing: incomplete.length, expiring: expiring.length }
+  const counts = { approvals: c.approvals, missing: sees.employees ? incomplete.length : 0, expiring: sees.employees ? expiring.length : 0 }
   return (
     <div className="page">
       <div className="page-head">
-        <div className="titles col gap-4"><span className="t-label c-tertiary">{longDay(today())}</span><h1 className="t-display">Good morning, {useSession().user.firstName}</h1></div>
-        <div className="row hide-mobile"><Button icon="campaign" onClick={() => nav('/admin/news?new=1')}>New post</Button><Button variant="primary" icon="person_add" onClick={() => nav('/admin/employees/new')}>Add employee</Button></div>
+        <div className="titles col gap-4"><span className="t-label c-tertiary">{longDay(today())}</span><h1 className="t-display">Good morning, {user.firstName}</h1></div>
+        <div className="row hide-mobile">{canOpen(role, '/admin/news') && <Button icon="campaign" onClick={() => nav('/admin/news?new=1')}>New post</Button>}{sees.employees && <Button variant="primary" icon="person_add" onClick={() => nav('/admin/employees/new')}>Add employee</Button>}</div>
       </div>
       <div className="stats">
         <Stat label="Employees" value={active.length} sub={`${active.filter(e => e.officeType === 'Internal').length} internal · ${active.filter(e => e.officeType === 'External').length} external`} icon="group" onClick={() => nav('/admin/employees')} />
         <Stat label="Out today" value={out.length} sub={`${out.filter(x => x.r!.type === 'Paid vacation').length} vacation · ${out.filter(x => x.r!.type === 'Sick leave').length} sick`} icon="flight" onClick={() => nav('/admin/vacation')} />
         <Stat label="Pending requests" value={c.pendingLeave} sub="vacation requests" icon="inbox" onClick={() => nav('/admin/vacation/requests')} />
-        <Stat label="Incomplete profiles" value={incomplete.length} sub={`${state.documents.filter(d => d.status === 'missing').length} missing documents`} icon="error" warn onClick={() => nav('/admin/employees?incomplete=1')} />
-        <Stat label="Expiring documents" value={expiring.length} sub="in the next 60 days" icon="badge" onClick={() => nav('/admin/inbox?f=expiring')} />
+        {sees.employees && <Stat label="Incomplete profiles" value={incomplete.length} sub={`${state.documents.filter(d => d.status === 'missing').length} missing documents`} icon="error" warn onClick={() => nav('/admin/employees?incomplete=1')} />}
+        {sees.employees && <Stat label="Expiring documents" value={expiring.length} sub="in the next 60 days" icon="badge" onClick={() => nav('/admin/inbox?f=expiring')} />}
       </div>
       <div className="columns">
         <div className="stack">

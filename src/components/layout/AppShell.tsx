@@ -93,19 +93,20 @@ function Sidebar() {
   )
 }
 
-/** Global search across people (HR only), documents and posts. */
+/** Global search across people (section Employees only), documents and posts. */
 export function useSearch(q: string) {
   const { state } = usePortal()
-  const { mode, userId } = useSession()
+  const { mode, userId, role, sees } = useSession()
+  const people = mode === 'admin' && sees.employees, drafts = mode === 'admin' && canOpen(role, '/admin/news')
   return useMemo(() => {
     const s = q.trim().toLowerCase()
     if (s.length < 2) return null
-    const people = mode === 'admin' ? state.employees.filter(e => fullName(e).toLowerCase().includes(s) || e.position.toLowerCase().includes(s)).slice(0, 5) : []
-    const docs = state.documents.filter(d => (mode === 'admin' || d.employeeId === userId) && d.status !== 'missing' &&
+    const found = people ? state.employees.filter(e => fullName(e).toLowerCase().includes(s) || e.position.toLowerCase().includes(s)).slice(0, 5) : []
+    const docs = state.documents.filter(d => (people || d.employeeId === userId) && d.status !== 'missing' &&
       (d.name.toLowerCase().includes(s) || fullName(state.employees.find(e => e.id === d.employeeId)).toLowerCase().includes(s))).slice(0, 4)
-    const posts = state.posts.filter(p => (mode === 'admin' || ['Published', 'Synced'].includes(p.status)) && (p.title + ' ' + p.body).toLowerCase().includes(s)).slice(0, 4)
-    return { people, docs, posts }
-  }, [q, state, mode, userId])
+    const posts = state.posts.filter(p => (drafts || ['Published', 'Synced'].includes(p.status)) && (p.title + ' ' + p.body).toLowerCase().includes(s)).slice(0, 4)
+    return { people: found, docs, posts }
+  }, [q, state, people, drafts, userId])
 }
 
 export function SearchResults({ q, onPick }: { q: string; onPick: () => void }) {
