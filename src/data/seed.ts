@@ -19,6 +19,7 @@ export const roles: PortalRole[] = [
   { id: 'admin', name: 'Administrator', sections: ['employees', 'vacation', 'news', 'assets'], system: true },
   { id: 'hr', name: 'HR', sections: ['employees', 'vacation', 'news', 'assets'] },
   { id: 'office', name: 'Office manager', sections: ['vacation', 'news'] },
+  { id: 'news', name: 'News & posts', sections: ['news'] },
 ]
 
 const emp = (e: Partial<Employee> & Pick<Employee, 'id' | 'firstName' | 'lastName' | 'position' | 'departmentId' | 'officeType' | 'country' | 'city'>): Employee => ({

@@ -79,6 +79,7 @@ There are no automated tests. Start with the rules in section 6.
 - Sections: Employees (with documents), Vacation, News & posts, IT Assets. A new section of the portal must be added to `Section` and `SECTIONS`.
 - An employee has **one role or none**. Without a role only *My space* is open. Assigning another role replaces the current one.
 - People are added to or removed from a role in the role itself (Settings) or on the employee's profile, card *Access*. The profile shows only the role name; the role cannot be edited there.
+- Starting roles: *Administrator*, *HR* (all sections), *Office manager* (Vacation, News & posts), *News & posts* (news only).
 - *Administrator* is built in: all sections and Settings, cannot be deleted. Its name can be changed.
 - Only an administrator gives, changes or removes roles. Nobody can change their own role, so the last administrator cannot lock everybody out.
 - Deleting a role leaves its employees without a role.

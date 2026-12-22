@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { usePortal } from '../../store/PortalStore'
 import type { PortalRole, Section } from '../../types'
-import { fullName, initials, SECTIONS, sectionNames } from '../../lib/selectors'
+import { fullName, initials, roleIcon, SECTIONS, sectionNames } from '../../lib/selectors'
 import { Avatar, Badge, Button, Empty, Icon, IconButton } from '../../components/ui/basics'
 import { Checkbox, SelectField, TextField } from '../../components/ui/forms'
 import { MoreMenu } from '../../components/ui/navigation'
@@ -29,7 +29,7 @@ export function Roles() {
           const m = members(r)
           return (
             <div key={r.id} className="list-row clickable" onClick={() => setEdit(r)}>
-              <div className="file-tile brand"><Icon name={r.system ? 'admin_panel_settings' : 'badge'} /></div>
+              <div className="file-tile brand"><Icon name={roleIcon(r)} /></div>
               <div className="grow col" style={{ gap: 2, minWidth: 0 }}><span className="t-small-m truncate">{r.name}</span><span className="t-caption c-secondary">{sectionNames(r)}</span></div>
               <span className="avatar-stack hide-mobile">{m.slice(0, 4).map(e => <span key={e.id} title={fullName(e)}><Avatar text={initials(e)} size={28} /></span>)}</span>
               <Badge>{people(m.length)}</Badge>

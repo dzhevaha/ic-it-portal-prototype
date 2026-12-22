@@ -31,7 +31,9 @@ function useNav(): { main: NavDef[]; tabs: NavDef[] } {
       { to: '/admin/assets', label: 'IT Assets', icon: 'devices' },
     ].filter(n => canOpen(role, n.to))
     const tab = (to: string, label?: string) => main.filter(n => n.to === to).map(n => ({ ...n, label: label ?? n.label }))
-    return { main, tabs: [...tab('/admin'), ...tab('/admin/employees', 'People'), ...tab('/admin/inbox'), ...tab('/admin/vacation'), { to: '/admin/me', label: 'Me', icon: 'person' }] }
+    // Five places at most: a role without Employees or Vacation gets its other sections here instead.
+    const tabs = [...tab('/admin'), ...tab('/admin/employees', 'People'), ...tab('/admin/inbox'), ...tab('/admin/vacation'), ...tab('/admin/news', 'News'), ...tab('/admin/assets', 'Assets')].slice(0, 4)
+    return { main, tabs: [...tabs, { to: '/admin/me', label: 'Me', icon: 'person' }] }
   }
   const me = state.employees.find(e => e.id === 'e1')!
   const missing = completeness(me, state.documents, state.documentRules[me.officeType]).missing

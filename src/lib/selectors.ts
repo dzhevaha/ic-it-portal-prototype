@@ -72,6 +72,15 @@ export const SECTIONS: { id: Section; label: string }[] = [
 ]
 export const sectionNames = (r: PortalRole) => [...SECTIONS.filter(s => r.sections.includes(s.id)).map(s => s.label), ...(r.system ? ['Settings'] : [])].join(' · ')
 
+const SECTION_ICON: Record<Section, string> = { employees: 'group', vacation: 'flight', news: 'article', assets: 'devices' }
+/** Icon in the role list, chosen by what the role opens, so new roles get a fitting one too. One section → the icon of that section. */
+export function roleIcon(r: PortalRole) {
+  if (r.system) return 'admin_panel_settings'
+  if (r.sections.length === 1) return SECTION_ICON[r.sections[0]]
+  if (!r.sections.includes('employees')) return 'domain'
+  return r.sections.length === SECTIONS.length ? 'badge' : 'manage_accounts'
+}
+
 /** Same comparison as the router: case-insensitive, no double or trailing slashes. */
 export const cleanPath = (path: string) => path.toLowerCase().replace(/\/{2,}/g, '/').replace(/(.)\/$/, '$1')
 
