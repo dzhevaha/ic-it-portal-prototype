@@ -32,7 +32,7 @@ function useNav(): { main: NavDef[]; tabs: NavDef[] } {
     ].filter(n => canOpen(role, n.to))
     const tab = (to: string, label?: string) => main.filter(n => n.to === to).map(n => ({ ...n, label: label ?? n.label }))
     // Five places at most: a role without Employees or Vacation gets its other sections here instead.
-    const tabs = [...tab('/admin'), ...tab('/admin/employees', 'People'), ...tab('/admin/inbox'), ...tab('/admin/vacation'), ...tab('/admin/news', 'News'), ...tab('/admin/assets', 'Assets')].slice(0, 4)
+    const tabs = [...tab('/admin'), ...tab('/admin/employees'), ...tab('/admin/inbox'), ...tab('/admin/vacation'), ...tab('/admin/news', 'News'), ...tab('/admin/assets', 'Assets')].slice(0, 4)
     return { main, tabs: [...tabs, { to: '/admin/me', label: 'Me', icon: 'person' }] }
   }
   const me = state.employees.find(e => e.id === 'e1')!
@@ -230,7 +230,7 @@ function Topbar() {
 
 const TITLES: [RegExp, string][] = [
   [/^\/admin\/?$/, 'Dashboard'], [/^\/admin\/inbox/, 'Inbox'], [/^\/admin\/employees\/new/, 'Add employee'], [/^\/admin\/employees\/archive/, 'Archive'],
-  [/^\/admin\/employees\/.+/, 'Employee'], [/^\/admin\/employees/, 'People'], [/^\/admin\/vacation/, 'Vacation'], [/^\/admin\/news/, 'News & posts'],
+  [/^\/admin\/employees\/.+/, 'Employee'], [/^\/admin\/employees/, 'Employees'], [/^\/admin\/vacation/, 'Vacation'], [/^\/admin\/news/, 'News & posts'],
   [/^\/admin\/assets/, 'IT Assets'], [/^\/admin\/settings/, 'Settings'], [/^\/admin\/me\/settings/, 'Settings'], [/^\/admin\/me/, 'Me'], [/notifications/, 'Notifications'], [/search/, 'Search'],
   [/^\/me\/?$/, 'Dashboard'], [/^\/me\/news\/.+/, 'Post'], [/^\/me\/news/, 'News'], [/^\/me\/vacation/, 'Vacation'], [/^\/me\/profile/, 'My profile'],
   [/^\/me\/documents/, 'Documents'], [/^\/me\/settings/, 'Settings'],

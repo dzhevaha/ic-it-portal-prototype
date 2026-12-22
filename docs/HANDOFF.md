@@ -29,7 +29,7 @@ npm run build    # type-check + static build in dist/
 
 `dist/` is plain static files with relative paths and hash routes (`/#/admin`), so any web server can host the prototype without rewrite rules. **Serve it over HTTP; opening `index.html` as a file does not work.**
 
-Switch users in the prototype: *My space / HR admin* in the sidebar changes between employee and HR. In the HR user menu, *Demo: sign in as Illya (approver)* changes to the approver.
+Switch users in the prototype: *My space / HR admin* in the sidebar (on mobile: at the top of the *Me* tab) changes between employee and HR. In the HR user menu (on mobile: at the bottom of *Me*), *Demo: sign in as Illya (approver)* changes to the approver.
 
 ## 3. What is ready and what is mocked
 
@@ -60,7 +60,7 @@ Also known: when an employee deletes a document, the text says HR is notified, b
 ## 4. Path to staging
 
 1. **Backend and database** from `src/types.ts` and [API.md](API.md).
-2. **Sign-in.** Replace `src/lib/session.ts` with the real session. Show the *My space / HR admin* switch only to people with a portal role. Remove the *Demo: sign in as…* menu items (`src/components/layout/AppShell.tsx`) and *Reset demo data* (Settings).
+2. **Sign-in.** Replace `src/lib/session.ts` with the real session. Show the *My space / HR admin* switch only to people with a portal role. Remove the *Demo: sign in as…* items (`src/components/layout/AppShell.tsx`, `src/features/shared/pages.tsx`) and *Reset demo data* (Settings).
 3. **Connect the store.** All changes go through `createActions` in `src/store/PortalStore.tsx`. Replace each body with an API call. The store is synchronous today, so add **loading, error and retry states**: they are not in the prototype or in Figma.
 4. **Hard-coded users.** `src/features/me/*` uses `CURRENT_EMPLOYEE_ID`; replace it with the session user. `grep -rn "CURRENT_\|APPROVER_ID" src` lists every place.
 5. **Server-side lists.** Employees, inbox and assets are filtered in the browser. This is fine for about 50 people; add paging if the company grows.
